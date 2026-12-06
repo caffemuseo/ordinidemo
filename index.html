@@ -110,11 +110,11 @@
             <div id="lock-demo-info" class="hidden mt-3 pt-3 border-t border-slate-800 text-left space-y-1.5 text-[11px] bg-slate-950/80 rounded-2xl p-3">
                 <div class="flex items-center justify-between">
                     <span class="text-slate-400">PIN Operatori:</span>
-                    <span id="lock-pin-visibile" class="font-mono font-black text-amber-400 text-sm">1234</span>
+                    <span id="lock-pin-visibile" class="font-mono font-black text-amber-400 text-sm">0000</span>
                 </div>
                 <div class="flex items-center justify-between">
                     <span class="text-slate-400">Password Admin:</span>
-                    <span id="lock-admin-visibile" class="font-mono font-bold text-slate-200">admin</span>
+                    <span id="lock-admin-visibile" class="font-mono font-bold text-slate-200">demo-admin</span>
                 </div>
                 <div class="flex items-center justify-between">
                     <span class="text-slate-400">Account Cloud:</span>
@@ -149,9 +149,9 @@
             <span id="demo-countdown-label" class="bg-slate-900/90 border border-amber-500/30 text-amber-300 px-2 py-0.5 rounded-md font-mono text-[11px]">--</span>
         </div>
         <div class="flex flex-wrap items-center gap-2 text-[11px] text-amber-200/90">
-            <span>PIN: <strong class="text-white" id="demo-pin-label">1234</strong></span>
+            <span>PIN: <strong class="text-white" id="demo-pin-label">0000</strong></span>
             <span>•</span>
-            <span>Admin: <strong class="text-white" id="demo-admin-label">admin</strong></span>
+            <span>Admin: <strong class="text-white" id="demo-admin-label">demo-admin</strong></span>
             <span>•</span>
             <span>Account: <strong class="text-white">bar@bar.it</strong></span>
         </div>
@@ -173,7 +173,7 @@
     <header class="bg-slate-900 border-b border-slate-800 px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-2 shrink-0 relative z-20">
         <div class="flex items-center gap-2.5 min-w-0 max-w-full">
             <div id="header-logo-wrapper" class="w-9 h-9 bg-amber-500 text-slate-950 font-black rounded-xl flex items-center justify-center text-base shadow-lg shrink-0 overflow-hidden">
-                CM
+                <i class="fa-solid fa-store"></i>
             </div>
             <div class="min-w-0">
                 <div class="flex items-center gap-1.5">
@@ -529,7 +529,7 @@
                     </h3>
                     <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
                         <div id="admin-logo-preview" class="w-16 h-16 rounded-2xl bg-slate-900 border border-slate-700 flex items-center justify-center overflow-hidden text-amber-400 font-black text-lg shrink-0">
-                            CM
+                            <i class="fa-solid fa-store"></i>
                         </div>
                         <div class="flex-1 w-full space-y-2.5">
                             <div class="flex gap-2">
@@ -755,8 +755,8 @@
                 if (lockInfo) lockInfo.classList.add("hidden");
                 return;
             }
-            const pinVal = appData.pinCorretto || "1234";
-            const adminVal = appData.adminPassword || "admin";
+            const pinVal = appData.pinCorretto || "0000";
+            const adminVal = appData.adminPassword || "demo-admin";
 
             if (banner) {
                 banner.classList.remove("hidden");
@@ -901,8 +901,8 @@
         const defaultData = {
             nomeLocale: "Locale",
             logoBase64: "",
-            pinCorretto: "1234",
-            adminPassword: "admin",
+            pinCorretto: "0000",
+            adminPassword: "demo-admin",
             operatoreCorrente: "Marco",
             operatori: ["Marco", "Sofia", "Luca", "Elena"],
             notePredefinite: ["Senza insalata", "Ben cotto", "Molto caldo", "Senza ghiaccio", "Al banco", "Asporto"],
@@ -930,7 +930,7 @@
             return !t || (Date.now() - t) < 12 * 3600 * 1000;
         }
 
-        const CHIAVE_PENDING = "caffe_museo_pending";
+        const CHIAVE_PENDING = "ordinibar_demo_pending";
         function leggiPending() {
             try { return JSON.parse(localStorage.getItem(CHIAVE_PENDING) || "{}") || {}; } catch (e) { return {}; }
         }
@@ -1074,11 +1074,11 @@
             if (appData.expiresAt !== undefined && appData.expiresAt !== null) appData.expiresAt = Number(appData.expiresAt) || 0;
             if (typeof appData.logoBase64 !== "string") appData.logoBase64 = "";
 
-            appData.pinCorretto = String(appData.pinCorretto || "1234").trim();
-            if (!/^\d{4}$/.test(appData.pinCorretto)) appData.pinCorretto = "1234";
+            appData.pinCorretto = String(appData.pinCorretto || "0000").trim();
+            if (!/^\d{4}$/.test(appData.pinCorretto)) appData.pinCorretto = "0000";
 
-            appData.adminPassword = String(appData.adminPassword || "admin").trim();
-            if (!appData.adminPassword) appData.adminPassword = "admin";
+            appData.adminPassword = String(appData.adminPassword || "demo-admin").trim();
+            if (!appData.adminPassword) appData.adminPassword = "demo-admin";
 
             if (!Array.isArray(appData.operatori) || appData.operatori.length === 0) {
                 appData.operatori = ["Marco", "Sofia", "Luca", "Elena"];
@@ -1155,7 +1155,7 @@
                     erroriScrittura[idTavolo] = Date.now();
                     ultimoErroreFirebase = err.message || "Permesso negato su Firebase";
                     aggiornaStatoCloudBadge("error");
-                    mostraNotificaBanner("ERRORE CLOUD: CONTROLLA REGOLE FIREBASE!");
+                    mostraNotificaBanner("ERRORE CLOUD: " + (ultimoErroreFirebase || "CONTROLLA REGOLE FIREBASE"));
                 } else {
                     delete erroriScrittura[idTavolo];
                     ultimoErroreFirebase = "";
@@ -1169,7 +1169,7 @@
         function salvaTavoloSuCloud(idTavolo) {
             if (isApplyingRemote) return;
             const r = preparaScritturaTavolo(idTavolo);
-            localStorage.setItem("caffe_museo_pos_db", JSON.stringify(appData));
+            localStorage.setItem("ordinibar_demo_pos_db", JSON.stringify(appData));
             inviaTavoloACloud(idTavolo, r.k, r.upd);
         }
 
@@ -1178,21 +1178,21 @@
         function salvaTavoliInsieme(ids) {
             if (isApplyingRemote) return;
             const lista = [...new Set(ids)].map(id => ({ id, ...preparaScritturaTavolo(id) }));
-            localStorage.setItem("caffe_museo_pos_db", JSON.stringify(appData));
+            localStorage.setItem("ordinibar_demo_pos_db", JSON.stringify(appData));
             lista.forEach(x => inviaTavoloACloud(x.id, x.k, x.upd));
         }
 
         function salvaDati(idTavoloSpecifico = null) {
             if (isApplyingRemote) return;
             sanitizzaDati();
-            localStorage.setItem("caffe_museo_pos_db", JSON.stringify(appData));
+            localStorage.setItem("ordinibar_demo_pos_db", JSON.stringify(appData));
 
             if (isFirebaseInitialized && db) {
                 const gestisciEsitoScrittura = (err) => {
                     if (err) {
                         ultimoErroreFirebase = err.message || "Permesso negato su Firebase";
                         aggiornaStatoCloudBadge("error");
-                        mostraNotificaBanner("ERRORE CLOUD: CONTROLLA REGOLE FIREBASE!");
+                        mostraNotificaBanner("ERRORE CLOUD: " + (ultimoErroreFirebase || "CONTROLLA REGOLE FIREBASE"));
                     } else {
                         ultimoErroreFirebase = "";
                         aggiornaStatoCloudBadge("online");
@@ -1264,7 +1264,7 @@
                         appData.operatoreCorrente = operatoreLocale;
                     }
                     sanitizzaDati();
-                    localStorage.setItem("caffe_museo_pos_db", JSON.stringify(appData));
+                    localStorage.setItem("ordinibar_demo_pos_db", JSON.stringify(appData));
                     aggiornaInterfaccia();
                     if (tavoloSelezionatoId) {
                         renderizzaProdottiTab();
@@ -1319,11 +1319,11 @@
         }
 
         function ruoloDispositivo() {
-            return localStorage.getItem("caffe_museo_ruolo") || "tutti";
+            return localStorage.getItem("ordinibar_demo_ruolo") || "tutti";
         }
 
         function impostaRuolo(v) {
-            localStorage.setItem("caffe_museo_ruolo", v);
+            localStorage.setItem("ordinibar_demo_ruolo", v);
         }
 
         function notificaNuovaComandaReparto(reparto, idTavolo) {
@@ -1372,7 +1372,7 @@
                                 const exp = Number(rVal.expiresAt || rVal.scadenza || val.expiresAt || 0);
                                 if (exp) {
                                     appData.expiresAt = exp;
-                                    localStorage.setItem("caffe_museo_pos_db", JSON.stringify(appData));
+                                    localStorage.setItem("ordinibar_demo_pos_db", JSON.stringify(appData));
                                 }
                                 if (rVal.pin || rVal.pinCorretto) appData.pinCorretto = String(rVal.pin || rVal.pinCorretto);
                                 if (rVal.adminPassword || rVal.admin) appData.adminPassword = String(rVal.adminPassword || rVal.admin);
@@ -1420,7 +1420,7 @@
         }
 
         function caricaDatiIniziali() {
-            const locale = localStorage.getItem("caffe_museo_pos_db");
+            const locale = localStorage.getItem("ordinibar_demo_pos_db");
             if (locale) {
                 try {
                     const parsed = JSON.parse(locale);
@@ -1458,7 +1458,7 @@
                         const exp = Number(rVal.expiresAt || rVal.scadenza || 0);
                         if (exp) {
                             appData.expiresAt = exp;
-                            localStorage.setItem("caffe_museo_pos_db", JSON.stringify(appData));
+                            localStorage.setItem("ordinibar_demo_pos_db", JSON.stringify(appData));
                         }
                         if (rVal.pin || rVal.pinCorretto) appData.pinCorretto = String(rVal.pin || rVal.pinCorretto);
                         if (rVal.adminPassword || rVal.admin) appData.adminPassword = String(rVal.adminPassword || rVal.admin);
@@ -1533,7 +1533,7 @@
                             if (info.nota && !tv.notaOrdine) tv.notaOrdine = info.nota;
                         });
 
-                        localStorage.setItem("caffe_museo_pos_db", JSON.stringify(appData));
+                        localStorage.setItem("ordinibar_demo_pos_db", JSON.stringify(appData));
                         controllaNuoviOrdiniInArrivo();
                         aggiornaInterfaccia();
                         if (tavoloSelezionatoId) {
@@ -1634,8 +1634,7 @@
                 headerLogo.innerHTML = `<img src="${appData.logoBase64}" alt="Logo" class="w-full h-full object-cover">`;
                 lockLogo.innerHTML = `<img src="${appData.logoBase64}" alt="Logo" class="w-full h-full object-cover">`;
             } else {
-                const iniziali = nome.split(" ").map(p => p[0] || "").join("").slice(0, 2).toUpperCase() || "CM";
-                headerLogo.textContent = iniziali;
+                headerLogo.innerHTML = '<i class="fa-solid fa-store"></i>';
                 lockLogo.innerHTML = `<i class="fa-solid fa-lock"></i>`;
             }
         }
@@ -1743,13 +1742,13 @@
         }
 
         function confermaPin() {
-            const pinAtteso = String(appData.pinCorretto || "1234").trim();
+            const pinAtteso = String(appData.pinCorretto || "0000").trim();
             const opConPin = Object.keys(appData.pinOperatori || {}).find(n => appData.pinOperatori[n] === pinInserito && appData.operatori.includes(n));
             if (pinInserito === pinAtteso || opConPin) {
                 operatoreBloccato = Boolean(opConPin);
                 if (opConPin) {
                     appData.operatoreCorrente = opConPin;
-                    localStorage.setItem("caffe_museo_pos_db", JSON.stringify(appData));
+                    localStorage.setItem("ordinibar_demo_pos_db", JSON.stringify(appData));
                 }
                 document.getElementById("modal-lock").classList.add("hidden");
                 pinInserito = "";
@@ -1801,7 +1800,7 @@
 
         function cambiaOperatore(nuovoOp) {
             appData.operatoreCorrente = nuovoOp;
-            localStorage.setItem("caffe_museo_pos_db", JSON.stringify(appData));
+            localStorage.setItem("ordinibar_demo_pos_db", JSON.stringify(appData));
         }
 
         // =========================================================================
@@ -2999,14 +2998,14 @@
 
         // Tre stati del pulsante Riepilogo: "off" (solo ordini dei tavoli), "on" (riepilogo + ordini), "solo" (solo riepilogo)
         function statoRiepilogo(reparto) {
-            const v = localStorage.getItem("caffe_museo_riepilogo_" + reparto);
+            const v = localStorage.getItem("ordinibar_demo_riepilogo_" + reparto);
             if (v === "0" || v === "off") return "off";
             if (v === "solo") return "solo";
             return "on";
         }
 
         function impostaRiepilogo(reparto, stato) {
-            localStorage.setItem("caffe_museo_riepilogo_" + reparto, stato);
+            localStorage.setItem("ordinibar_demo_riepilogo_" + reparto, stato);
             renderizzaRiepilogo(reparto);
         }
 
@@ -3454,7 +3453,7 @@
             if (!confirm(`Eliminare definitivamente questa vendita?\n${descr}\n\nNon potrà essere recuperata e verrà tolta dai totali.`)) return;
             appData.storico = appData.storico.filter(r => r.id !== rec.id);
             if (isFirebaseInitialized && db && rec.id !== undefined) db.ref("barData/storico/" + rec.id).remove();
-            localStorage.setItem("caffe_museo_pos_db", JSON.stringify(appData));
+            localStorage.setItem("ordinibar_demo_pos_db", JSON.stringify(appData));
             renderizzaStorico();
             mostraNotificaBanner("VENDITA ELIMINATA");
         }
