@@ -737,12 +737,21 @@
             appId: "1:657644097815:web:1dd7d975c28ced7a68a752"
         };
 
+        function demoTenantRoot() {
+            return `tenants/${DEMO_ID}`;
+        }
+
+        function demoInfoPath(subPath = "") {
+            const cleanSub = String(subPath || "").replace(/^\/+/, "");
+            return cleanSub ? `${demoTenantRoot()}/info/${cleanSub}` : `${demoTenantRoot()}/info`;
+        }
+
         function dbPath(subPath = "") {
             const cleanSub = String(subPath || "").replace(/^\/+/, "");
             if (IS_DEMO_MODE) {
                 return cleanSub
-                    ? `demoSessions/${DEMO_ID}/barData/${cleanSub}`
-                    : `demoSessions/${DEMO_ID}/barData`;
+                    ? `${demoTenantRoot()}/barData/${cleanSub}`
+                    : `${demoTenantRoot()}/barData`;
             }
             return cleanSub ? `barData/${cleanSub}` : "barData";
         }
@@ -777,7 +786,7 @@
             const lockCountEl = document.getElementById("lock-countdown-label");
 
             if (!exp) {
-                if (scadEl) scadEl.textContent = "Scadenza: non impostata";
+                if (scadEl) scadEl.textContent = "Scadenza: non impostata (info/expiresAt mancante)";
                 if (countEl) {
                     countEl.textContent = "Timer non attivo";
                     countEl.className = "bg-slate-900/90 border border-amber-500/30 text-amber-300 px-2 py-0.5 rounded-md font-mono text-[11px]";
@@ -1242,7 +1251,8 @@
             if (statoConnessioneCloud === "online") {
                 alert(`Connessione Firebase ATTIVA!\nDatabase: ${firebaseConfig.databaseURL}\nTutti i dispositivi sono sincronizzati in tempo reale.`);
             } else {
-                alert(`Stato Cloud: ${statoConnessioneCloud.toUpperCase()}\nDettaglio: ${ultimoErroreFirebase || "Verifica la connessione Internet o le Regole (Rules) su Firebase Realtime Database e di aver fatto l'accesso al Cloud."}`);
+                const userEmail = (firebase && firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.email) || "nessun utente";
+                alert(`Stato Cloud: ${statoConnessioneCloud.toUpperCase()}\nPercorso DB: ${dbPath()}\nUtente Auth: ${userEmail}\nDettaglio: ${ultimoErroreFirebase || "Verifica le Regole (Rules) su Firebase Realtime Database o il parametro ?demo= nella URL."}`);
             }
         }
 
@@ -1355,35 +1365,38 @@
                     isFirebaseInitialized = true;
                     document.getElementById("modal-login-cloud").classList.add("hidden");
                     if (IS_DEMO_MODE) {
-                        db.ref(dbPath()).once("value").then((snap) => {
-                            if (!snap.exists()) {
+                        db.ref(demoInfoPath()).once("value").then((infoSnap) => {
+                            const infoVal = infoSnap.val() || {};
+                            const exp = Number(infoVal.expiresAt || infoVal.scadenza || 0);
+                            if (exp) {
+                                appData.expiresAt = exp;
+                                localStorage.setItem("ordinibar_demo_v2_db", JSON.stringify(appData));
+                            }
+                            appData.pinCorretto = "1234";
+                            appData.adminPassword = "admin";
+                            aggiornaBannerDemo();
+
+                            if (!infoSnap.exists() || !exp || Date.now() >= exp) {
                                 const modScad = document.getElementById("modal-demo-scaduta");
                                 const dett = document.getElementById("demo-scaduta-dettaglio");
-                                if (dett) dett.textContent = `Demo "${DEMO_ID}" non trovata o scaduta.`;
+                                if (dett) {
+                                    dett.textContent = !exp
+                                        ? `La demo "${DEMO_ID}" non ha una scadenza attiva (info/expiresAt) su Firebase.`
+                                        : `La demo "${DEMO_ID}" è scaduta. Contatta l'assistenza per attivare il servizio.`;
+                                }
                                 if (modScad) modScad.classList.remove("hidden");
                                 return;
                             }
-                            const val = snap.val() || {};
-                            db.ref(`demoSessions/${DEMO_ID}`).once("value").then((rootSnap) => {
-                                const rVal = rootSnap.val() || {};
-                                const exp = Number(rVal.expiresAt || rVal.scadenza || val.expiresAt || 0);
-                                if (exp) {
-                                    appData.expiresAt = exp;
-                                    localStorage.setItem("ordinibar_demo_v2_db", JSON.stringify(appData));
-                                }
-                                appData.pinCorretto = "1234";
-                                appData.adminPassword = "admin";
-                                aggiornaBannerDemo();
-                                if (exp && Date.now() >= exp) {
-                                    return;
-                                }
-                                caricaDatiIniziali();
-                            }).catch(() => {
-                                if (val.expiresAt) appData.expiresAt = Number(val.expiresAt);
-                                aggiornaBannerDemo();
-                                caricaDatiIniziali();
-                            });
-                        }).catch(() => caricaDatiIniziali());
+                            caricaDatiIniziali();
+                        }).catch((err) => {
+                            ultimoErroreFirebase = err.message || "Accesso negato a info/expiresAt";
+                            aggiornaStatoCloudBadge("error");
+                            caricaDatiIniziali();
+                            const modScad = document.getElementById("modal-demo-scaduta");
+                            const dett = document.getElementById("demo-scaduta-dettaglio");
+                            if (dett) dett.textContent = `Demo "${DEMO_ID}" non accessibile o scaduta (${ultimoErroreFirebase}).`;
+                            if (modScad) modScad.classList.remove("hidden");
+                        });
                     } else {
                         caricaDatiIniziali();
                     }
@@ -1417,6 +1430,7 @@
         }
 
         function caricaDatiIniziali() {
+            try { localStorage.removeItem("ordinibar_demo_pos_db"); localStorage.removeItem("ordinibar_demo_pending"); } catch (e) {}
             const locale = localStorage.getItem("ordinibar_demo_v2_db");
             if (locale) {
                 try {
@@ -1450,7 +1464,7 @@
                 });
 
                 if (IS_DEMO_MODE) {
-                    db.ref(`demoSessions/${DEMO_ID}`).on("value", (rSnap) => {
+                    db.ref(demoInfoPath()).on("value", (rSnap) => {
                         const rVal = rSnap.val() || {};
                         const exp = Number(rVal.expiresAt || rVal.scadenza || 0);
                         if (exp) {
@@ -3459,7 +3473,7 @@
             if (prompt(`Password amministratore per eliminare questa vendita:\n${descr}`) !== appData.adminPassword) { alert("Password errata."); return; }
             if (!confirm(`Eliminare definitivamente questa vendita?\n${descr}\n\nNon potrà essere recuperata e verrà tolta dai totali.`)) return;
             appData.storico = appData.storico.filter(r => r.id !== rec.id);
-            if (isFirebaseInitialized && db && rec.id !== undefined) db.ref("barData/storico/" + rec.id).remove();
+            if (isFirebaseInitialized && db && rec.id !== undefined) db.ref(dbPath("storico/" + rec.id)).remove();
             localStorage.setItem("ordinibar_demo_v2_db", JSON.stringify(appData));
             renderizzaStorico();
             mostraNotificaBanner("VENDITA ELIMINATA");
