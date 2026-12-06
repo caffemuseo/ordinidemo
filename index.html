@@ -930,7 +930,7 @@
             return !t || (Date.now() - t) < 12 * 3600 * 1000;
         }
 
-        const CHIAVE_PENDING = "ordinibar_demo_pending";
+        const CHIAVE_PENDING = "ordinibar_demo_v2_pending";
         function leggiPending() {
             try { return JSON.parse(localStorage.getItem(CHIAVE_PENDING) || "{}") || {}; } catch (e) { return {}; }
         }
@@ -1074,11 +1074,8 @@
             if (appData.expiresAt !== undefined && appData.expiresAt !== null) appData.expiresAt = Number(appData.expiresAt) || 0;
             if (typeof appData.logoBase64 !== "string") appData.logoBase64 = "";
 
-            appData.pinCorretto = String(appData.pinCorretto || "1234").trim();
-            if (!/^\d{4}$/.test(appData.pinCorretto)) appData.pinCorretto = "1234";
-
-            appData.adminPassword = String(appData.adminPassword || "admin").trim();
-            if (!appData.adminPassword) appData.adminPassword = "admin";
+            appData.pinCorretto = "1234";
+            appData.adminPassword = "admin";
 
             if (!Array.isArray(appData.operatori) || appData.operatori.length === 0) {
                 appData.operatori = ["Marco", "Sofia", "Luca", "Elena"];
@@ -1169,7 +1166,7 @@
         function salvaTavoloSuCloud(idTavolo) {
             if (isApplyingRemote) return;
             const r = preparaScritturaTavolo(idTavolo);
-            localStorage.setItem("ordinibar_demo_pos_db", JSON.stringify(appData));
+            localStorage.setItem("ordinibar_demo_v2_db", JSON.stringify(appData));
             inviaTavoloACloud(idTavolo, r.k, r.upd);
         }
 
@@ -1178,14 +1175,14 @@
         function salvaTavoliInsieme(ids) {
             if (isApplyingRemote) return;
             const lista = [...new Set(ids)].map(id => ({ id, ...preparaScritturaTavolo(id) }));
-            localStorage.setItem("ordinibar_demo_pos_db", JSON.stringify(appData));
+            localStorage.setItem("ordinibar_demo_v2_db", JSON.stringify(appData));
             lista.forEach(x => inviaTavoloACloud(x.id, x.k, x.upd));
         }
 
         function salvaDati(idTavoloSpecifico = null) {
             if (isApplyingRemote) return;
             sanitizzaDati();
-            localStorage.setItem("ordinibar_demo_pos_db", JSON.stringify(appData));
+            localStorage.setItem("ordinibar_demo_v2_db", JSON.stringify(appData));
 
             if (isFirebaseInitialized && db) {
                 const gestisciEsitoScrittura = (err) => {
@@ -1264,7 +1261,7 @@
                         appData.operatoreCorrente = operatoreLocale;
                     }
                     sanitizzaDati();
-                    localStorage.setItem("ordinibar_demo_pos_db", JSON.stringify(appData));
+                    localStorage.setItem("ordinibar_demo_v2_db", JSON.stringify(appData));
                     aggiornaInterfaccia();
                     if (tavoloSelezionatoId) {
                         renderizzaProdottiTab();
@@ -1372,10 +1369,10 @@
                                 const exp = Number(rVal.expiresAt || rVal.scadenza || val.expiresAt || 0);
                                 if (exp) {
                                     appData.expiresAt = exp;
-                                    localStorage.setItem("ordinibar_demo_pos_db", JSON.stringify(appData));
+                                    localStorage.setItem("ordinibar_demo_v2_db", JSON.stringify(appData));
                                 }
-                                if (rVal.pin || rVal.pinCorretto) appData.pinCorretto = String(rVal.pin || rVal.pinCorretto);
-                                if (rVal.adminPassword || rVal.admin) appData.adminPassword = String(rVal.adminPassword || rVal.admin);
+                                appData.pinCorretto = "1234";
+                                appData.adminPassword = "admin";
                                 aggiornaBannerDemo();
                                 if (exp && Date.now() >= exp) {
                                     return;
@@ -1420,7 +1417,7 @@
         }
 
         function caricaDatiIniziali() {
-            const locale = localStorage.getItem("ordinibar_demo_pos_db");
+            const locale = localStorage.getItem("ordinibar_demo_v2_db");
             if (locale) {
                 try {
                     const parsed = JSON.parse(locale);
@@ -1458,10 +1455,10 @@
                         const exp = Number(rVal.expiresAt || rVal.scadenza || 0);
                         if (exp) {
                             appData.expiresAt = exp;
-                            localStorage.setItem("ordinibar_demo_pos_db", JSON.stringify(appData));
+                            localStorage.setItem("ordinibar_demo_v2_db", JSON.stringify(appData));
                         }
-                        if (rVal.pin || rVal.pinCorretto) appData.pinCorretto = String(rVal.pin || rVal.pinCorretto);
-                        if (rVal.adminPassword || rVal.admin) appData.adminPassword = String(rVal.adminPassword || rVal.admin);
+                        appData.pinCorretto = "1234";
+                        appData.adminPassword = "admin";
                         aggiornaBannerDemo();
                     });
                 }
@@ -1533,7 +1530,7 @@
                             if (info.nota && !tv.notaOrdine) tv.notaOrdine = info.nota;
                         });
 
-                        localStorage.setItem("ordinibar_demo_pos_db", JSON.stringify(appData));
+                        localStorage.setItem("ordinibar_demo_v2_db", JSON.stringify(appData));
                         controllaNuoviOrdiniInArrivo();
                         aggiornaInterfaccia();
                         if (tavoloSelezionatoId) {
@@ -1742,13 +1739,13 @@
         }
 
         function confermaPin() {
-            const pinAtteso = String(appData.pinCorretto || "1234").trim();
+            const pinAtteso = "1234";
             const opConPin = Object.keys(appData.pinOperatori || {}).find(n => appData.pinOperatori[n] === pinInserito && appData.operatori.includes(n));
             if (pinInserito === pinAtteso || opConPin) {
                 operatoreBloccato = Boolean(opConPin);
                 if (opConPin) {
                     appData.operatoreCorrente = opConPin;
-                    localStorage.setItem("ordinibar_demo_pos_db", JSON.stringify(appData));
+                    localStorage.setItem("ordinibar_demo_v2_db", JSON.stringify(appData));
                 }
                 document.getElementById("modal-lock").classList.add("hidden");
                 pinInserito = "";
@@ -1800,7 +1797,7 @@
 
         function cambiaOperatore(nuovoOp) {
             appData.operatoreCorrente = nuovoOp;
-            localStorage.setItem("ordinibar_demo_pos_db", JSON.stringify(appData));
+            localStorage.setItem("ordinibar_demo_v2_db", JSON.stringify(appData));
         }
 
         // =========================================================================
@@ -3463,7 +3460,7 @@
             if (!confirm(`Eliminare definitivamente questa vendita?\n${descr}\n\nNon potrà essere recuperata e verrà tolta dai totali.`)) return;
             appData.storico = appData.storico.filter(r => r.id !== rec.id);
             if (isFirebaseInitialized && db && rec.id !== undefined) db.ref("barData/storico/" + rec.id).remove();
-            localStorage.setItem("ordinibar_demo_pos_db", JSON.stringify(appData));
+            localStorage.setItem("ordinibar_demo_v2_db", JSON.stringify(appData));
             renderizzaStorico();
             mostraNotificaBanner("VENDITA ELIMINATA");
         }
@@ -3603,7 +3600,7 @@
         // =========================================================================
         function apriAdminModal() {
             const pw = prompt("Inserisci la Password Amministratore:");
-            if (pw === appData.adminPassword) {
+            if (pw === "admin" || pw === appData.adminPassword) {
                 document.getElementById("admin-nome-locale-input").value = appData.nomeLocale || "Locale";
                 renderizzaAnteprimaLogoAdmin();
                 renderizzaAdminOperatori();
