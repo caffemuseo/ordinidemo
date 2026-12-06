@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Caffè Museo - POS & Cucina</title>
+    <title>POS & Cucina</title>
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="theme-color" content="#f59e0b">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -77,7 +77,7 @@
                 <div id="lock-logo-wrapper" class="w-16 h-16 bg-amber-500/10 text-amber-500 border border-amber-500/20 rounded-full flex items-center justify-center mx-auto text-2xl font-bold mb-2 overflow-hidden">
                     <i class="fa-solid fa-lock"></i>
                 </div>
-                <h2 id="lock-nome-locale" class="text-xl font-bold text-slate-100">Caffè Museo</h2>
+                <h2 id="lock-nome-locale" class="text-xl font-bold text-slate-100">Locale</h2>
                 <p class="text-xs text-slate-400 mt-1">Inserisci il PIN per accedere</p>
             </div>
 
@@ -177,7 +177,7 @@
             </div>
             <div class="min-w-0">
                 <div class="flex items-center gap-1.5">
-                    <h1 id="header-nome-locale" class="font-bold text-sm sm:text-base leading-none text-slate-100 truncate">Caffè Museo</h1>
+                    <h1 id="header-nome-locale" class="font-bold text-sm sm:text-base leading-none text-slate-100 truncate">Locale</h1>
                     <button type="button" onclick="mostraDiagnosticaCloud()" id="stato-cloud-badge" class="w-2.5 h-2.5 rounded-full bg-slate-600 shrink-0 cursor-pointer" title="Stato connessione Cloud"></button>
                 </div>
                 <span id="header-sync-text" class="block text-[10px] text-slate-400 font-medium tracking-wider uppercase whitespace-nowrap mt-0.5">Connessione...</span>
@@ -533,7 +533,7 @@
                         </div>
                         <div class="flex-1 w-full space-y-2.5">
                             <div class="flex gap-2">
-                                <input type="text" id="admin-nome-locale-input" placeholder="Nome locale (es. Caffè Museo)" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+                                <input type="text" id="admin-nome-locale-input" placeholder="Nome locale (es. Locale)" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
                                 <button type="button" onclick="salvaNomeLocale()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-3 py-2 rounded-xl text-xs font-bold transition">Salva Nome</button>
                             </div>
                             <div class="flex flex-wrap items-center gap-2">
@@ -727,26 +727,15 @@
         const DEMO_AUTH_EMAIL = "bar@bar.it";
         const DEMO_AUTH_PASS = "testDrive1@#";
 
-        const firebaseConfig = IS_DEMO_MODE
-            ? {
-                apiKey: "AIzaSyDpwxMfEUp9UmrFZf7uqlG_d_LHRwxNOq0",
-                authDomain: "ordinibar-d0e55.firebaseapp.com",
-                databaseURL: "https://ordinibar-d0e55-default-rtdb.europe-west1.firebasedatabase.app",
-                projectId: "ordinibar-d0e55",
-                storageBucket: "ordinibar-d0e55.firebasestorage.app",
-                messagingSenderId: "213647822646",
-                appId: "1:213647822646:web:cb253e92315731d5d62d97"
-            }
-            : {
-                apiKey: "AIzaSyDpwxMfEUp9UmrFZf7uqlG_d_LHRwxNOq0",
-                authDomain: "caffe-museo.firebaseapp.com",
-                databaseURL: "https://caffe-museo-default-rtdb.europe-west1.firebasedatabase.app",
-                projectId: "caffe-museo",
-                storageBucket: "caffe-museo.firebasestorage.app",
-                messagingSenderId: "213647822646",
-                appId: "1:213647822646:web:cb253e92315731d5d62d97",
-                measurementId: "G-JQWE5M8PBM"
-            };
+        const firebaseConfig = {
+            apiKey: "AIzaSyCYMkNwfA2ikTvsG5uGFByxEneBrQ_ugIA",
+            authDomain: "ordinibar-d0e55.firebaseapp.com",
+            databaseURL: "https://ordinibar-d0e55-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "ordinibar-d0e55",
+            storageBucket: "ordinibar-d0e55.firebasestorage.app",
+            messagingSenderId: "657644097815",
+            appId: "1:657644097815:web:1dd7d975c28ced7a68a752"
+        };
 
         function dbPath(subPath = "") {
             const cleanSub = String(subPath || "").replace(/^\/+/, "");
@@ -904,13 +893,13 @@
                     { id: "f1", nome: "Toast Classico", prezzo: 3.50, esaurito: false },
                     { id: "f2", nome: "Panino Cotto e Formaggio", prezzo: 4.50, esaurito: false },
                     { id: "f3", nome: "Club Sandwich", prezzo: 7.00, esaurito: false },
-                    { id: "f4", nome: "Insalatone Museo", prezzo: 8.50, esaurito: false }
+                    { id: "f4", nome: "Insalatona della Casa", prezzo: 8.50, esaurito: false }
                 ]
             }
         ];
 
         const defaultData = {
-            nomeLocale: "Caffè Museo",
+            nomeLocale: "Locale",
             logoBase64: "",
             pinCorretto: "1234",
             adminPassword: "admin",
@@ -1081,7 +1070,7 @@
         }
 
         function sanitizzaDati() {
-            if (!appData.nomeLocale) appData.nomeLocale = IS_DEMO_MODE ? (DEMO_ID || "Demo Locale") : "Caffè Museo";
+            if (!appData.nomeLocale) appData.nomeLocale = IS_DEMO_MODE ? (DEMO_ID || "Demo Locale") : "Locale";
             if (appData.expiresAt !== undefined && appData.expiresAt !== null) appData.expiresAt = Number(appData.expiresAt) || 0;
             if (typeof appData.logoBase64 !== "string") appData.logoBase64 = "";
 
@@ -1633,7 +1622,7 @@
         // BRANDING: LOGO & NOME LOCALE
         // =========================================================================
         function applicaBrandingLocale() {
-            const nome = appData.nomeLocale || "Caffè Museo";
+            const nome = appData.nomeLocale || "Locale";
             document.title = `${nome} - POS & Cucina`;
             document.getElementById("header-nome-locale").textContent = nome;
             document.getElementById("lock-nome-locale").textContent = nome;
@@ -1714,7 +1703,7 @@
             if (appData.logoBase64) {
                 box.innerHTML = `<img src="${appData.logoBase64}" alt="Logo" class="w-full h-full object-cover">`;
             } else {
-                box.textContent = "CM";
+                box.innerHTML = '<i class="fa-solid fa-store"></i>';
             }
         }
 
@@ -3475,7 +3464,7 @@
             appData.storico.forEach(s => righe.push([s.oraChiusura, nomeTavolo(s.tavolo), s.operatoreChiusura, (s.ordini || []).length, Number(s.totale).toFixed(2).replace(".", ","), s.metodo || ""].join(";")));
             const a = document.createElement("a");
             a.href = URL.createObjectURL(new Blob(["\ufeff" + righe.join("\n")], { type: "text/csv;charset=utf-8" }));
-            a.download = "storico_caffe_museo_" + new Date().toISOString().slice(0, 10) + ".csv";
+            a.download = "storico_ordini_" + new Date().toISOString().slice(0, 10) + ".csv";
             a.click();
         }
 
@@ -3550,7 +3539,7 @@
 
             areaStampa.innerHTML = `
                 ${logoHTML}
-                <div style="text-align:center; font-weight:bold; font-size:16px; margin-bottom:4px;">${esc((appData.nomeLocale || "CAFFÈ MUSEO").toUpperCase())}</div>
+                <div style="text-align:center; font-weight:bold; font-size:16px; margin-bottom:4px;">${esc((appData.nomeLocale || "LOCALE").toUpperCase())}</div>
                 <div style="text-align:center; font-size:11px; margin-bottom:8px;">PRE-CONTO ${nomeTavolo(tav.id).toUpperCase()}</div>
                 <hr style="border:none; border-top:1px dashed #000; margin:6px 0;">
                 <div>Data: ${dataOraCorrenteStr()}</div>
@@ -3606,7 +3595,7 @@
         function apriAdminModal() {
             const pw = prompt("Inserisci la Password Amministratore:");
             if (pw === appData.adminPassword) {
-                document.getElementById("admin-nome-locale-input").value = appData.nomeLocale || "Caffè Museo";
+                document.getElementById("admin-nome-locale-input").value = appData.nomeLocale || "Locale";
                 renderizzaAnteprimaLogoAdmin();
                 renderizzaAdminOperatori();
                 renderizzaAdminNotePredefinite();
