@@ -110,11 +110,11 @@
             <div id="lock-demo-info" class="hidden mt-3 pt-3 border-t border-slate-800 text-left space-y-1.5 text-[11px] bg-slate-950/80 rounded-2xl p-3">
                 <div class="flex items-center justify-between">
                     <span class="text-slate-400">PIN Operatori:</span>
-                    <span id="lock-pin-visibile" class="font-mono font-black text-amber-400 text-sm">0000</span>
+                    <span id="lock-pin-visibile" class="font-mono font-black text-amber-400 text-sm">1234</span>
                 </div>
                 <div class="flex items-center justify-between">
                     <span class="text-slate-400">Password Admin:</span>
-                    <span id="lock-admin-visibile" class="font-mono font-bold text-slate-200">demo-admin</span>
+                    <span id="lock-admin-visibile" class="font-mono font-bold text-slate-200">admin</span>
                 </div>
                 <div class="flex items-center justify-between">
                     <span class="text-slate-400">Account Cloud:</span>
@@ -149,9 +149,9 @@
             <span id="demo-countdown-label" class="bg-slate-900/90 border border-amber-500/30 text-amber-300 px-2 py-0.5 rounded-md font-mono text-[11px]">--</span>
         </div>
         <div class="flex flex-wrap items-center gap-2 text-[11px] text-amber-200/90">
-            <span>PIN: <strong class="text-white" id="demo-pin-label">0000</strong></span>
+            <span>PIN: <strong class="text-white" id="demo-pin-label">1234</strong></span>
             <span>•</span>
-            <span>Admin: <strong class="text-white" id="demo-admin-label">demo-admin</strong></span>
+            <span>Admin: <strong class="text-white" id="demo-admin-label">admin</strong></span>
             <span>•</span>
             <span>Account: <strong class="text-white">bar@bar.it</strong></span>
         </div>
@@ -229,7 +229,7 @@
                 <div class="flex items-center gap-2">
                     <i class="fa-solid fa-border-all text-amber-500 text-sm"></i>
                     <span class="text-xs font-bold text-slate-300 uppercase tracking-wider">Mappa Tavoli</span>
-                    <span id="totale-tavoli-badge" class="bg-slate-800 text-slate-300 text-xs px-2 py-0.5 rounded-md font-bold border border-slate-700">8</span>
+                    <span id="totale-tavoli-badge" class="bg-slate-800 text-slate-300 text-xs px-2 py-0.5 rounded-md font-bold border border-slate-700">5</span>
                 </div>
                 <div class="flex items-center gap-3 text-[11px] font-bold">
                     <span class="flex items-center gap-1.5 text-emerald-400"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Libero</span>
@@ -261,7 +261,7 @@
 
                 <div class="flex items-center gap-1 ml-auto shrink-0">
                     <button type="button" onclick="modificaNumeroTavoli(-1)" class="w-8 h-8 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg flex items-center justify-center font-bold text-slate-300 text-sm active:scale-95 transition">-</button>
-                    <input type="number" id="input-num-tavoli" min="1" max="100" value="8" onchange="impostaNumeroTavoli(this.value)" class="w-12 bg-slate-950 border border-slate-700 text-center font-bold text-amber-400 text-sm py-1 rounded-lg focus:outline-none focus:border-amber-500">
+                    <input type="number" id="input-num-tavoli" min="1" max="5" value="5" onchange="impostaNumeroTavoli(this.value)" class="w-12 bg-slate-950 border border-slate-700 text-center font-bold text-amber-400 text-sm py-1 rounded-lg focus:outline-none focus:border-amber-500">
                     <button type="button" onclick="modificaNumeroTavoli(1)" class="w-8 h-8 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg flex items-center justify-center font-bold text-slate-300 text-sm active:scale-95 transition">+</button>
                 </div>
             </div>
@@ -755,8 +755,8 @@
                 if (lockInfo) lockInfo.classList.add("hidden");
                 return;
             }
-            const pinVal = appData.pinCorretto || "0000";
-            const adminVal = appData.adminPassword || "demo-admin";
+            const pinVal = appData.pinCorretto || "1234";
+            const adminVal = appData.adminPassword || "admin";
 
             if (banner) {
                 banner.classList.remove("hidden");
@@ -901,13 +901,13 @@
         const defaultData = {
             nomeLocale: "Locale",
             logoBase64: "",
-            pinCorretto: "0000",
-            adminPassword: "demo-admin",
+            pinCorretto: "1234",
+            adminPassword: "admin",
             operatoreCorrente: "Marco",
             operatori: ["Marco", "Sofia", "Luca", "Elena"],
             notePredefinite: ["Senza insalata", "Ben cotto", "Molto caldo", "Senza ghiaccio", "Al banco", "Asporto"],
             pinOperatori: {},
-            totalTavoli: 8,
+            totalTavoli: 5,
             menu: JSON.parse(JSON.stringify(defaultMenu)),
             tavoli: {},
             storico: []
@@ -1074,11 +1074,11 @@
             if (appData.expiresAt !== undefined && appData.expiresAt !== null) appData.expiresAt = Number(appData.expiresAt) || 0;
             if (typeof appData.logoBase64 !== "string") appData.logoBase64 = "";
 
-            appData.pinCorretto = String(appData.pinCorretto || "0000").trim();
-            if (!/^\d{4}$/.test(appData.pinCorretto)) appData.pinCorretto = "0000";
+            appData.pinCorretto = String(appData.pinCorretto || "1234").trim();
+            if (!/^\d{4}$/.test(appData.pinCorretto)) appData.pinCorretto = "1234";
 
-            appData.adminPassword = String(appData.adminPassword || "demo-admin").trim();
-            if (!appData.adminPassword) appData.adminPassword = "demo-admin";
+            appData.adminPassword = String(appData.adminPassword || "admin").trim();
+            if (!appData.adminPassword) appData.adminPassword = "admin";
 
             if (!Array.isArray(appData.operatori) || appData.operatori.length === 0) {
                 appData.operatori = ["Marco", "Sofia", "Luca", "Elena"];
@@ -1089,7 +1089,7 @@
             if (!Array.isArray(appData.notePredefinite)) {
                 appData.notePredefinite = ["Senza insalata", "Ben cotto", "Molto caldo"];
             }
-            appData.totalTavoli = Math.min(100, Math.max(1, parseInt(appData.totalTavoli, 10) || 8));
+            appData.totalTavoli = Math.min(5, Math.max(1, parseInt(appData.totalTavoli, 10) || 5));
             if (!appData.pinOperatori || typeof appData.pinOperatori !== "object") appData.pinOperatori = {};
 
             if (!Array.isArray(appData.menu)) {
@@ -1742,7 +1742,7 @@
         }
 
         function confermaPin() {
-            const pinAtteso = String(appData.pinCorretto || "0000").trim();
+            const pinAtteso = String(appData.pinCorretto || "1234").trim();
             const opConPin = Object.keys(appData.pinOperatori || {}).find(n => appData.pinOperatori[n] === pinInserito && appData.operatori.includes(n));
             if (pinInserito === pinAtteso || opConPin) {
                 operatoreBloccato = Boolean(opConPin);
@@ -1810,7 +1810,7 @@
             const container = document.getElementById("griglia-tavoli");
             if (!container) return;
             ripristinaPrenotazioniDaSlot();
-            const numTavoli = Math.max(1, parseInt(appData.totalTavoli, 10) || 8);
+            const numTavoli = Math.max(1, parseInt(appData.totalTavoli, 10) || 5);
             document.getElementById("totale-tavoli-badge").textContent = numTavoli;
             document.getElementById("input-num-tavoli").value = numTavoli;
             container.innerHTML = "";
@@ -2127,8 +2127,9 @@
         }
 
         function modificaNumeroTavoli(delta) {
+            if (delta > 0 && appData.totalTavoli >= 5) { alert("Versione DEMO: massimo 5 tavoli selezionabili."); return; }
             const nuovo = appData.totalTavoli + delta;
-            if (nuovo >= 1 && nuovo <= 100) {
+            if (nuovo >= 1 && nuovo <= 5) {
                 if (tavoliOccupatiOltre(nuovo)) return;
                 appData.totalTavoli = nuovo;
                 salvaDati();
@@ -2138,7 +2139,8 @@
 
         function impostaNumeroTavoli(val) {
             const num = parseInt(val, 10);
-            if (num >= 1 && num <= 100) {
+            if (num > 5) { alert("Versione DEMO: massimo 5 tavoli selezionabili."); renderizzaTavoli(); return; }
+            if (num >= 1 && num <= 5) {
                 if (tavoliOccupatiOltre(num)) { renderizzaTavoli(); return; }
                 appData.totalTavoli = num;
                 salvaDati();
@@ -2269,7 +2271,15 @@
             const cat = appData.menu[categoriaSelezionataIndex];
             if (!cat || cat.disattivata || !Array.isArray(cat.prodotti)) return;
 
-            cat.prodotti.forEach((p) => {
+            const maxProdottiDemo = 6;
+            const prodottiVisibili = cat.prodotti.slice(0, maxProdottiDemo);
+            if (cat.prodotti.length > maxProdottiDemo) {
+                const infoDemo = document.createElement("div");
+                infoDemo.className = "col-span-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] font-semibold px-3 py-1.5 rounded-xl flex items-center gap-2";
+                infoDemo.innerHTML = `<i class="fa-solid fa-circle-info"></i> Versione DEMO: visualizzati i primi ${maxProdottiDemo} prodotti di questa categoria.`;
+                container.appendChild(infoDemo);
+            }
+            prodottiVisibili.forEach((p) => {
                 const isEsaurito = Boolean(p.esaurito) || Boolean(cat.disattivata);
                 const card = document.createElement("button");
                 card.type = "button";
@@ -3862,6 +3872,10 @@
 
             if (!Array.isArray(appData.menu[catIdx].prodotti)) {
                 appData.menu[catIdx].prodotti = [];
+            }
+            if (appData.menu[catIdx].prodotti.length >= 6) {
+                alert("Versione DEMO: puoi avere massimo 6 prodotti per categoria.");
+                return;
             }
 
             appData.menu[catIdx].prodotti.push({
