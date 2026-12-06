@@ -1,342 +1,321 @@
 <!DOCTYPE html>
-<html lang="it" class="h-full bg-slate-950 text-slate-100">
+<html lang="it" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>POS & Cucina - Demo Cloud</title>
+    <title>Ordini Bar Demo - POS & Cucina</title>
     <meta name="theme-color" content="#f59e0b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Ordini Bar Demo">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="apple-touch-icon" href="icon.svg">
+
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
     <style>
-        button, [role="button"] {
-            touch-action: manipulation;
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #020617;
+            color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
         }
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-        iframe[src*="netlify"],
-        [class*="netlify-badge"],
-        [id*="netlify"],
-        a[href*="netlify.com"][style*="fixed"],
-        div[style*="z-index: 2147483647"] {
-            display: none !important;
-            visibility: hidden !important;
-            pointer-events: none !important;
+        @keyframes pulseFast {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.04); }
         }
+        .anim-pronto { animation: pulseFast 1.2s infinite ease-in-out; }
 
-        @page { size: 80mm auto; margin: 0; }
         @media print {
-            body * {
-                visibility: hidden !important;
-            }
-            #area-stampa-ticket, #area-stampa-ticket * {
-                visibility: visible !important;
-            }
+            body * { visibility: hidden !important; }
+            #area-stampa-ticket, #area-stampa-ticket * { visibility: visible !important; }
             #area-stampa-ticket {
-                display: block !important;
-                position: absolute !important;
+                position: fixed !important;
                 left: 0 !important;
                 top: 0 !important;
-                width: 100% !important;
-                max-width: 80mm !important;
+                width: 78mm !important;
+                padding: 4mm !important;
                 background: #ffffff !important;
                 color: #000000 !important;
-                font-family: 'Courier New', Courier, monospace !important;
-                padding: 6px !important;
-                margin: 0 !important;
-                font-size: 13px !important;
-                line-height: 1.25 !important;
+                font-family: 'Courier New', monospace !important;
+                font-size: 12px !important;
+                display: block !important;
+                z-index: 99999 !important;
             }
-            .no-print {
-                display: none !important;
-            }
-        }
-
-        @keyframes pulse-fast {
-            0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.45; transform: scale(1.03); }
-        }
-        .anim-pronto {
-            animation: pulse-fast 1s infinite;
-        }
-
-        .modal-max-height {
-            max-height: 95dvh;
         }
     </style>
 </head>
-<body class="h-full flex flex-col font-sans select-none antialiased bg-slate-950 text-slate-100">
+<body class="min-h-screen flex flex-col overflow-x-hidden pb-16">
 
     <!-- ========================================== -->
-    <!-- SCHERMATA ERRORE PARAMETRO LOCALE MANCANTE -->
+    <!-- SCHERMATA DI BLOCCO INIZIALE (PIN)         -->
     <!-- ========================================== -->
-    <div id="modal-no-locale" class="hidden fixed inset-0 z-[100] bg-slate-950 flex flex-col items-center justify-center p-6 text-center">
-        <div class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl">
-            <div class="w-16 h-16 bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded-full flex items-center justify-center mx-auto text-2xl mb-4">
-                <i class="fa-solid fa-link-slash"></i>
-            </div>
-            <h2 class="text-lg font-bold text-slate-100 mb-2">Link Demo non completo</h2>
-            <p class="text-xs text-slate-400 leading-relaxed mb-4">
-                Per avviare la versione dimostrativa è necessario utilizzare il link personalizzato fornito con il codice del locale (es. <code class="text-amber-400">?locale=bar</code>).
-            </p>
-            <div class="flex gap-2">
-                <input type="text" id="input-locale-manuale" placeholder="Codice locale (es. bar)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
-                <button type="button" onclick="applicaLocaleManuale()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs transition">Apri</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ========================================== -->
-    <!-- SCHERMATA DEMO SCADUTA                     -->
-    <!-- ========================================== -->
-    <div id="modal-demo-scaduta" class="hidden fixed inset-0 z-[95] bg-slate-950/98 flex flex-col items-center justify-center p-6 text-center">
-        <div class="w-full max-w-sm bg-slate-900 border border-rose-500/40 rounded-3xl p-6 shadow-2xl">
-            <div class="w-16 h-16 bg-rose-500/15 text-rose-400 border border-rose-500/30 rounded-full flex items-center justify-center mx-auto text-2xl mb-4">
-                <i class="fa-solid fa-hourglass-end"></i>
-            </div>
-            <h2 class="text-lg font-black text-rose-400 mb-2">Periodo di Prova Terminato</h2>
-            <p class="text-xs text-slate-300 leading-relaxed mb-4">
-                I <strong>15 giorni di prova gratuita</strong> per questo locale sono scaduti. Contatta l'assistenza per attivare la versione completa dedicata alla tua attività senza limiti di categorie o tempo.
-            </p>
-            <button type="button" onclick="esciDaCloud()" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2.5 rounded-xl text-xs transition">Cambia Account</button>
-        </div>
-    </div>
-
-    <!-- BANNER STATO DEMO (15 GIORNI) -->
-    <div id="banner-stato-demo" class="bg-amber-500/15 border-b border-amber-500/30 px-3 py-1 flex items-center justify-between text-[11px] text-amber-300 font-semibold shrink-0">
-        <span class="flex items-center gap-1.5">
-            <i class="fa-solid fa-flask text-amber-400"></i>
-            <span id="testo-banner-demo">VERSIONE DEMO (Max 6 categorie)</span>
-        </span>
-        <span id="giorni-rimasti-demo" class="font-black text-amber-400">15 gg rimasti</span>
-    </div>
-
-    <!-- ========================================== -->
-    <!-- SCHERMATA LOCK DI BLOCCO CON PIN           -->
-    <!-- ========================================== -->
-    <div id="modal-lock" class="fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center p-4">
+    <div id="modal-lock" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
         <div class="w-full max-w-xs bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl text-center">
-            <div class="mb-4">
-                <div id="lock-logo-wrapper" class="w-16 h-16 bg-amber-500/10 text-amber-500 border border-amber-500/20 rounded-full flex items-center justify-center mx-auto text-2xl font-bold mb-2 overflow-hidden">
-                    <i class="fa-solid fa-lock"></i>
-                </div>
-                <h2 id="lock-nome-locale" class="text-xl font-bold text-slate-100">Locale Demo</h2>
-                <p class="text-xs text-slate-400 mt-1">Inserisci il PIN per accedere (Default: 1234)</p>
+            <div id="lock-logo-wrapper" class="w-20 h-20 mx-auto mb-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center overflow-hidden text-amber-400 text-2xl">
+                <i class="fa-solid fa-lock"></i>
+            </div>
+            <div class="inline-flex items-center gap-1.5 bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider mb-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Modalità Demo Isolata
+            </div>
+            <h1 id="lock-nome-locale" class="text-xl font-black tracking-tight text-slate-100">Ordini Bar Demo</h1>
+            <p class="text-xs text-slate-400 mt-1 mb-2">Inserisci il PIN Operatore per accedere</p>
+            <div class="bg-slate-950 border border-amber-500/30 rounded-xl px-3 py-1.5 mb-4 text-[11px] text-amber-300 font-semibold">
+                PIN Demo: <span class="font-black text-white">1234</span> • Admin: <span class="font-black text-white">admin</span>
             </div>
 
-            <div class="flex justify-center gap-3 mb-6">
-                <div id="pin-dot-1" class="w-4 h-4 rounded-full border-2 border-slate-700 bg-slate-800 transition-all"></div>
-                <div id="pin-dot-2" class="w-4 h-4 rounded-full border-2 border-slate-700 bg-slate-800 transition-all"></div>
-                <div id="pin-dot-3" class="w-4 h-4 rounded-full border-2 border-slate-700 bg-slate-800 transition-all"></div>
-                <div id="pin-dot-4" class="w-4 h-4 rounded-full border-2 border-slate-700 bg-slate-800 transition-all"></div>
+            <div class="flex justify-center gap-3 mb-5">
+                <div id="pin-dot-1" class="w-3.5 h-3.5 rounded-full bg-slate-800 border border-slate-700 transition-all"></div>
+                <div id="pin-dot-2" class="w-3.5 h-3.5 rounded-full bg-slate-800 border border-slate-700 transition-all"></div>
+                <div id="pin-dot-3" class="w-3.5 h-3.5 rounded-full bg-slate-800 border border-slate-700 transition-all"></div>
+                <div id="pin-dot-4" class="w-3.5 h-3.5 rounded-full bg-slate-800 border border-slate-700 transition-all"></div>
             </div>
 
-            <div class="grid grid-cols-3 gap-3 mb-4">
-                <button type="button" onclick="premiCifraPin('1')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xl font-bold text-slate-100 transition">1</button>
-                <button type="button" onclick="premiCifraPin('2')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xl font-bold text-slate-100 transition">2</button>
-                <button type="button" onclick="premiCifraPin('3')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xl font-bold text-slate-100 transition">3</button>
-                <button type="button" onclick="premiCifraPin('4')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xl font-bold text-slate-100 transition">4</button>
-                <button type="button" onclick="premiCifraPin('5')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xl font-bold text-slate-100 transition">5</button>
-                <button type="button" onclick="premiCifraPin('6')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xl font-bold text-slate-100 transition">6</button>
-                <button type="button" onclick="premiCifraPin('7')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xl font-bold text-slate-100 transition">7</button>
-                <button type="button" onclick="premiCifraPin('8')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xl font-bold text-slate-100 transition">8</button>
-                <button type="button" onclick="premiCifraPin('9')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xl font-bold text-slate-100 transition">9</button>
-                <button type="button" onclick="cancellaPin()" class="h-14 rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 active:scale-95 font-bold transition flex items-center justify-center" title="Cancella">
-                    <i class="fa-solid fa-backspace text-lg"></i>
-                </button>
-                <button type="button" onclick="premiCifraPin('0')" class="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xl font-bold text-slate-100 transition">0</button>
-                <button type="button" onclick="confermaPin()" class="h-14 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 active:scale-95 font-bold transition flex items-center justify-center" title="Conferma">
-                    <i class="fa-solid fa-arrow-right text-lg"></i>
-                </button>
+            <p id="pin-errore" class="text-xs text-rose-400 font-semibold mb-3 hidden">PIN Errato! Riprova (Demo: 1234)</p>
+
+            <div class="grid grid-cols-3 gap-2.5 text-lg font-bold">
+                <button type="button" onclick="premiCifraPin(1)" class="h-14 rounded-2xl bg-slate-800/80 hover:bg-slate-700 active:scale-95 transition">1</button>
+                <button type="button" onclick="premiCifraPin(2)" class="h-14 rounded-2xl bg-slate-800/80 hover:bg-slate-700 active:scale-95 transition">2</button>
+                <button type="button" onclick="premiCifraPin(3)" class="h-14 rounded-2xl bg-slate-800/80 hover:bg-slate-700 active:scale-95 transition">3</button>
+                <button type="button" onclick="premiCifraPin(4)" class="h-14 rounded-2xl bg-slate-800/80 hover:bg-slate-700 active:scale-95 transition">4</button>
+                <button type="button" onclick="premiCifraPin(5)" class="h-14 rounded-2xl bg-slate-800/80 hover:bg-slate-700 active:scale-95 transition">5</button>
+                <button type="button" onclick="premiCifraPin(6)" class="h-14 rounded-2xl bg-slate-800/80 hover:bg-slate-700 active:scale-95 transition">6</button>
+                <button type="button" onclick="premiCifraPin(7)" class="h-14 rounded-2xl bg-slate-800/80 hover:bg-slate-700 active:scale-95 transition">7</button>
+                <button type="button" onclick="premiCifraPin(8)" class="h-14 rounded-2xl bg-slate-800/80 hover:bg-slate-700 active:scale-95 transition">8</button>
+                <button type="button" onclick="premiCifraPin(9)" class="h-14 rounded-2xl bg-slate-800/80 hover:bg-slate-700 active:scale-95 transition">9</button>
+                <button type="button" onclick="cancellaPin()" class="h-14 rounded-2xl bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 active:scale-95 transition text-base"><i class="fa-solid fa-delete-left"></i></button>
+                <button type="button" onclick="premiCifraPin(0)" class="h-14 rounded-2xl bg-slate-800/80 hover:bg-slate-700 active:scale-95 transition">0</button>
+                <button type="button" onclick="confermaPin()" class="h-14 rounded-2xl bg-amber-500 text-slate-950 hover:bg-amber-400 active:scale-95 transition text-base font-extrabold">OK</button>
             </div>
-            <p id="pin-errore" class="text-xs text-rose-400 font-semibold hidden">PIN errato. Riprova</p>
         </div>
     </div>
 
-    <!-- BANNER NOTIFICA REPARTI / ORDINI -->
-    <div id="banner-notifica-cucina" class="hidden fixed top-2 left-1/2 -translate-x-1/2 z-[70] bg-emerald-500 text-slate-950 px-5 py-3 rounded-full shadow-2xl font-bold flex items-center gap-2.5 border border-emerald-300 transition-all text-xs sm:text-sm whitespace-nowrap">
+    <!-- ========================================== -->
+    <!-- BANNER NOTIFICA NUOVO ORDINE               -->
+    <!-- ========================================== -->
+    <div id="banner-notifica-cucina" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-[100] bg-amber-500 text-slate-950 font-black px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 border-2 border-amber-300 text-xs sm:text-sm">
         <i class="fa-solid fa-bell text-lg animate-bounce"></i>
-        <span id="testo-notifica-cucina">ORDINE PRONTO!</span>
+        <span id="testo-notifica-cucina">NUOVO ORDINE IN ARRIVO!</span>
     </div>
 
-    <!-- HEADER BAR -->
-    <header class="bg-slate-900 border-b border-slate-800 px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-2 shrink-0 relative z-20">
-        <div class="flex items-center gap-2.5 min-w-0 max-w-full">
-            <div id="header-logo-wrapper" class="w-9 h-9 bg-amber-500 text-slate-950 font-black rounded-xl flex items-center justify-center text-base shadow-lg shrink-0 overflow-hidden">
-                DM
+    <!-- ========================================== -->
+    <!-- HEADER PRINCIPALE                          -->
+    <!-- ========================================== -->
+    <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-3 py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+            <div id="header-logo-wrapper" class="w-10 h-10 rounded-xl bg-amber-500 flex items-center justify-center text-slate-950 font-black text-base shadow-lg shrink-0 overflow-hidden">
+                OB
             </div>
             <div class="min-w-0">
                 <div class="flex items-center gap-1.5">
-                    <h1 id="header-nome-locale" class="font-bold text-sm sm:text-base leading-none text-slate-100 truncate">Locale Demo</h1>
-                    <button type="button" onclick="mostraDiagnosticaCloud()" id="stato-cloud-badge" class="w-2.5 h-2.5 rounded-full bg-slate-600 shrink-0 cursor-pointer" title="Stato connessione Cloud"></button>
+                    <h1 id="header-nome-locale" class="font-extrabold text-sm sm:text-base tracking-tight text-slate-100 truncate">Ordini Bar Demo</h1>
+                    <span id="stato-cloud-badge" onclick="mostraDiagnosticaCloud()" class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0 cursor-pointer" title="Stato connessione Cloud"></span>
                 </div>
-                <span id="header-sync-text" class="block text-[10px] text-slate-400 font-medium tracking-wider uppercase whitespace-nowrap mt-0.5">Connessione...</span>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <span id="header-sync-text" class="text-[10px] text-slate-400 font-semibold tracking-wider uppercase">Connessione...</span>
+                    <button type="button" onclick="copiaLinkSessioneDemo()" class="text-[9px] bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 px-1.5 py-0.5 rounded font-bold transition" title="Copia link sessione per provare su un secondo dispositivo">
+                        <i class="fa-solid fa-share-nodes"></i> <span id="badge-sessione-demo">---</span>
+                    </button>
+                    <button type="button" onclick="forzaSincronizzazioneCloud()" class="text-[9px] bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 px-1.5 py-0.5 rounded font-bold transition" title="Forza sincronizzazione immediata">
+                        <i class="fa-solid fa-arrows-rotate"></i>
+                    </button>
+                </div>
             </div>
         </div>
 
-        <div class="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 w-full sm:w-auto">
-            <div class="relative">
-                <select id="select-operatore" onchange="cambiaOperatore(this.value)" class="bg-slate-800 border border-slate-700 text-xs text-amber-400 font-semibold py-2 px-2.5 pr-6 rounded-xl focus:outline-none focus:border-amber-500 appearance-none cursor-pointer"></select>
-                <i class="fa-solid fa-chevron-down absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 pointer-events-none"></i>
+        <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="btn-installa-pwa" onclick="installaAppPWA()" class="hidden bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black px-2.5 py-1.5 rounded-xl text-xs items-center gap-1 shadow transition active:scale-95" title="Installa App sul dispositivo">
+                <i class="fa-solid fa-download"></i> <span class="hidden sm:inline">Installa</span>
+            </button>
+
+            <div class="flex items-center bg-slate-800 border border-slate-700 rounded-xl px-2 py-1">
+                <i class="fa-solid fa-user-tie text-amber-400 text-xs mr-1.5"></i>
+                <select id="select-operatore" onchange="cambiaOperatore(this.value)" class="bg-transparent text-xs font-semibold text-slate-100 focus:outline-none cursor-pointer max-w-[85px] sm:max-w-[120px]"></select>
             </div>
 
-            <button type="button" id="btn-header-bar" onclick="apriVistaBar()" class="relative bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition active:scale-95" title="Display Bar">
-                <i class="fa-solid fa-mug-hot text-sky-400"></i>
+            <button type="button" onclick="apriVistaCucina()" class="relative bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 px-2.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Display Cucina">
+                <i class="fa-solid fa-fire-burner text-sm"></i>
+                <span class="hidden md:inline">Cucina</span>
+                <span id="badge-ordini-cucina" class="hidden bg-amber-500 text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded-full">0</span>
+            </button>
+
+            <button type="button" onclick="apriVistaBar()" class="relative bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 px-2.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Display Bar">
+                <i class="fa-solid fa-mug-hot text-sm"></i>
                 <span class="hidden md:inline">Bar</span>
                 <span id="badge-ordini-bar" class="hidden bg-sky-500 text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded-full">0</span>
             </button>
 
-            <button type="button" id="btn-header-cucina" onclick="apriVistaCucina()" class="relative bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition active:scale-95" title="Display Cucina">
-                <i class="fa-solid fa-utensils text-amber-400"></i>
-                <span class="hidden md:inline">Cucina</span>
-                <span id="badge-ordini-cucina" class="hidden bg-rose-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full">0</span>
+            <button type="button" onclick="apriStoricoModal()" class="bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 px-2.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Storico Tavoli Chiusi">
+                <i class="fa-solid fa-clock-rotate-left text-sm"></i>
+                <span class="hidden lg:inline">Storico</span>
             </button>
 
-            <button type="button" onclick="apriStoricoModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 p-2.5 rounded-xl text-xs transition active:scale-95" title="Storico Tavoli Chiusi">
-                <i class="fa-solid fa-clock-rotate-left text-emerald-400"></i>
+            <button type="button" onclick="apriAdminModal()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 p-2 rounded-xl text-xs transition active:scale-95" title="Pannello Admin">
+                <i class="fa-solid fa-gear text-sm"></i>
             </button>
 
-            <button type="button" onclick="apriAdminModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 p-2.5 rounded-xl text-xs transition active:scale-95" title="Pannello Amministratore">
-                <i class="fa-solid fa-gear"></i>
-            </button>
-
-            <button type="button" onclick="bloccaSchermo()" class="bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 p-2.5 rounded-xl text-xs transition active:scale-95" title="Blocca Schermo">
-                <i class="fa-solid fa-lock"></i>
+            <button type="button" onclick="bloccaSchermo()" class="bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-400 p-2 rounded-xl text-xs transition active:scale-95" title="Blocca Schermo">
+                <i class="fa-solid fa-lock text-sm"></i>
             </button>
         </div>
     </header>
 
-    <!-- AREA PRINCIPALE: MAPPA TAVOLI -->
-    <main class="flex-1 overflow-y-auto p-3 sm:p-4 pb-28 bg-slate-950">
-        <div class="max-w-7xl mx-auto mb-4 flex flex-wrap items-center justify-between gap-2 bg-slate-900 border border-slate-800 p-3 rounded-2xl">
-            <div class="flex items-center gap-3 flex-wrap">
-                <div class="flex items-center gap-2">
-                    <i class="fa-solid fa-border-all text-amber-500 text-sm"></i>
-                    <span class="text-xs font-bold text-slate-300 uppercase tracking-wider">Mappa Tavoli</span>
-                    <span id="totale-tavoli-badge" class="bg-slate-800 text-slate-300 text-xs px-2 py-0.5 rounded-md font-bold border border-slate-700">8</span>
-                </div>
-                <div class="flex items-center gap-3 text-[11px] font-bold">
-                    <span class="flex items-center gap-1.5 text-emerald-400"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Libero</span>
-                    <span class="flex items-center gap-1.5 text-rose-400"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Occupato</span>
-                </div>
-            </div>
-
-            <div class="flex items-center flex-wrap gap-2 w-full sm:w-auto">
-                <button type="button" onclick="forzaSincronizzazioneCloud()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-400 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold flex items-center gap-1.5 transition active:scale-95" title="Forza aggiornamento dal Cloud">
-                    <i class="fa-solid fa-rotate"></i>
-                    <span class="hidden sm:inline">Sincronizza</span>
-                </button>
-
-                <select id="select-ruolo" onchange="impostaRuolo(this.value)" title="Ruolo di questo dispositivo (suoni e avvisi)" class="bg-slate-800 border border-slate-700 text-slate-300 px-2 py-1.5 rounded-lg text-[11px] font-semibold focus:outline-none">
-                    <option value="tutti">Tutti gli avvisi</option>
-                    <option value="cameriere">Cameriere</option>
-                    <option value="cucina">Cucina</option>
-                    <option value="bar">Bar</option>
-                </select>
-                <button type="button" id="btn-wake-lock" onclick="toggleWakeLock()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold flex items-center gap-1.5 transition" title="Impedisce allo schermo di spegnersi">
-                    <i class="fa-solid fa-sun text-slate-400"></i>
-                    <span id="txt-wake-lock" class="whitespace-nowrap">Schermo Auto</span>
-                </button>
-
-                <button type="button" id="btn-notifiche" onclick="attivaNotifichePush()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold flex items-center gap-1.5 transition" title="Abilita avvisi sonori e notifiche">
-                    <i class="fa-solid fa-bell text-amber-400"></i>
-                    <span id="txt-notifiche" class="hidden sm:inline">Avvisi</span>
-                </button>
-
-                <div class="flex items-center gap-1 ml-auto shrink-0">
-                    <button type="button" onclick="modificaNumeroTavoli(-1)" class="w-8 h-8 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg flex items-center justify-center font-bold text-slate-300 text-sm active:scale-95 transition">-</button>
-                    <input type="number" id="input-num-tavoli" min="1" max="50" value="8" onchange="impostaNumeroTavoli(this.value)" class="w-12 bg-slate-950 border border-slate-700 text-center font-bold text-amber-400 text-sm py-1 rounded-lg focus:outline-none focus:border-amber-500">
-                    <button type="button" onclick="modificaNumeroTavoli(1)" class="w-8 h-8 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg flex items-center justify-center font-bold text-slate-300 text-sm active:scale-95 transition">+</button>
-                </div>
-            </div>
+    <!-- ========================================== -->
+    <!-- CONTROLLI TAVOLI & DISPLAY                 -->
+    <!-- ========================================== -->
+    <section class="px-3 py-2.5 bg-slate-900/50 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-300 uppercase tracking-wider">Tavoli:</span>
+            <span id="totale-tavoli-badge" class="bg-amber-500/20 text-amber-400 border border-amber-500/30 text-xs font-black px-2 py-0.5 rounded-lg">8</span>
         </div>
 
-        <div id="griglia-tavoli" class="max-w-7xl mx-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4"></div>
+        <div class="flex items-center gap-1.5 flex-wrap">
+            <button type="button" onclick="nuovoAsporto()" class="bg-violet-500/15 hover:bg-violet-500/25 text-violet-300 border border-violet-500/40 px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition active:scale-95" title="Crea ordine d'asporto">
+                <i class="fa-solid fa-bag-shopping"></i> <span>Asporto</span>
+            </button>
 
-        <div class="max-w-7xl mx-auto mt-5 mb-3 flex items-center justify-between bg-slate-900 border border-slate-800 p-3 rounded-2xl">
-            <div class="flex items-center gap-2"><i class="fa-solid fa-bag-shopping text-sky-400 text-sm"></i><span class="text-xs font-bold text-slate-300 uppercase tracking-wider">Asporto / Banco</span></div>
-            <button type="button" onclick="nuovoAsporto()" class="bg-sky-600 hover:bg-sky-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold active:scale-95 transition">+ Nuovo asporto</button>
+            <select id="select-ruolo" onchange="impostaRuolo(this.value)" title="Scegli cosa fa questo dispositivo per ricevere solo gli avvisi che gli servono" class="bg-slate-800 text-slate-300 border border-slate-700 px-2 py-1.5 rounded-lg text-[11px] font-semibold">
+                <option value="tutti">Avvisi: Tutti</option>
+                <option value="cameriere">Solo Cameriere</option>
+                <option value="cucina">Solo Cucina</option>
+                <option value="bar">Solo Bar</option>
+            </select>
+
+            <button type="button" id="btn-notifiche" onclick="attivaNotifichePush()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold flex items-center gap-1.5 transition" title="Attiva suono e notifiche">
+                <i class="fa-solid fa-bell text-amber-400"></i>
+                <span id="txt-notifiche">Avvisi</span>
+            </button>
+
+            <button type="button" id="btn-wake-lock" onclick="toggleWakeLock()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold flex items-center gap-1.5 transition" title="Mantieni schermo acceso">
+                <i class="fa-solid fa-sun text-amber-400"></i>
+                <span id="txt-wake-lock">Schermo Auto</span>
+            </button>
+
+            <button type="button" onclick="nuovaSessioneDemo()" class="bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/30 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold flex items-center gap-1.5 transition" title="Avvia una nuova sessione demo vuota e isolata">
+                <i class="fa-solid fa-rotate"></i>
+                <span class="hidden sm:inline">Nuova Demo</span>
+            </button>
+
+            <button type="button" onclick="modificaNumeroTavoli(-1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold flex items-center justify-center transition active:scale-95">
+                <i class="fa-solid fa-minus text-xs"></i>
+            </button>
+            <input type="number" id="input-num-tavoli" min="1" max="100" value="8" onchange="impostaNumeroTavoli(this.value)" class="w-12 h-8 bg-slate-900 border border-slate-700 rounded-lg text-center text-xs font-bold text-slate-100 focus:outline-none focus:border-amber-500">
+            <button type="button" onclick="modificaNumeroTavoli(1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold flex items-center justify-center transition active:scale-95">
+                <i class="fa-solid fa-plus text-xs"></i>
+            </button>
         </div>
-        <div id="griglia-asporto" class="max-w-7xl mx-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4"></div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- GRIGLIA TAVOLI                             -->
+    <!-- ========================================== -->
+    <main class="flex-1 p-3 sm:p-4 max-w-7xl w-full mx-auto">
+        <div id="griglia-tavoli" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5"></div>
+        <div id="griglia-asporto" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 mt-3 empty:hidden"></div>
     </main>
 
     <!-- ========================================== -->
-    <!-- MODALE TAVOLO                              -->
+    <!-- MODALE GESTIONE TAVOLO (MENU + ORDINE)     -->
     <!-- ========================================== -->
-    <div id="modal-tavolo" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="w-full h-[94dvh] sm:h-auto sm:max-w-5xl bg-slate-900 border border-slate-800 rounded-t-3xl sm:rounded-3xl flex flex-col modal-max-height shadow-2xl overflow-hidden">
-            <div class="px-4 py-2.5 bg-slate-800 border-b border-slate-700 flex items-center justify-between shrink-0">
-                <div class="flex items-center gap-2 sm:gap-3">
-                    <span id="modal-tavolo-titolo" class="text-base sm:text-lg font-bold text-amber-400">Tavolo 1</span>
-                    <span id="modal-tavolo-operatore" class="text-[11px] sm:text-xs bg-slate-900 text-slate-400 border border-slate-700 px-2 py-0.5 rounded-lg">Op: --</span>
-                    <button type="button" onclick="apriDettaglioTavoloCorrente()" class="text-[11px] sm:text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 px-2 py-0.5 rounded-lg flex items-center gap-1 transition">
-                        <i class="fa-solid fa-circle-info text-amber-400"></i> Dettaglio
+    <div id="modal-tavolo" class="hidden fixed inset-0 z-40 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-0 sm:p-4">
+        <div class="w-full max-w-6xl bg-slate-900 border-0 sm:border border-slate-800 rounded-none sm:rounded-3xl flex flex-col h-[100dvh] sm:h-[90dvh] shadow-2xl overflow-hidden">
+
+            <!-- Header Modale Tavolo -->
+            <div class="px-4 py-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span id="modal-tavolo-titolo" class="text-lg font-black text-amber-400 truncate">Tavolo 1</span>
+                    <span id="modal-tavolo-operatore" class="text-xs bg-slate-800 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700 shrink-0">Op: --</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" onclick="apriModalNotaOrdine()" class="bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Nota per cucina e bar">
+                        <i class="fa-solid fa-note-sticky"></i> <span class="hidden sm:inline">Nota ordine</span>
+                    </button>
+                    <button type="button" onclick="apriDettaglioTavoloCorrente()" class="bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95">
+                        <i class="fa-solid fa-circle-info"></i> <span class="hidden sm:inline">Dettagli</span>
+                    </button>
+                    <button type="button" onclick="chiudiModalTavolo()" class="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition">
+                        <i class="fa-solid fa-xmark"></i>
                     </button>
                 </div>
-                <button type="button" onclick="chiudiModalTavolo()" class="w-8 h-8 bg-slate-700/50 hover:bg-slate-700 text-slate-300 rounded-full flex items-center justify-center transition">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
             </div>
 
-            <div class="md:hidden grid grid-cols-2 gap-2 p-2 bg-slate-950 border-b border-slate-800 shrink-0">
+            <!-- SELETTORE RAPIDO MOBILE: MENU VS RIEPILOGO ORDINE -->
+            <div class="grid grid-cols-2 gap-1.5 p-2 bg-slate-950 border-b border-slate-800 md:hidden shrink-0">
                 <button type="button" id="tab-mobile-menu" onclick="impostaSchedaMobileTavolo('menu')" class="py-2.5 px-3 rounded-xl text-xs font-black uppercase tracking-wide flex items-center justify-center gap-2 transition bg-amber-500 text-slate-950 shadow">
-                    <i class="fa-solid fa-utensils"></i> Menu Prodotti
+                    <i class="fa-solid fa-utensils"></i>
+                    <span>Menu Prodotti</span>
                 </button>
                 <button type="button" id="tab-mobile-ordine" onclick="impostaSchedaMobileTavolo('ordine')" class="py-2.5 px-3 rounded-xl text-xs font-black uppercase tracking-wide flex items-center justify-center gap-2 transition bg-slate-800 text-slate-200 border border-slate-700">
-                    <i class="fa-solid fa-list-check text-amber-400"></i>
-                    <span>Ordine</span>
-                    <span id="badge-tab-mobile-ordine" class="bg-amber-500 text-slate-950 text-[11px] font-black px-2 py-0.5 rounded-full">0</span>
+                    <i class="fa-solid fa-receipt"></i>
+                    <span>Riepilogo</span>
+                    <span id="badge-tab-mobile-ordine" class="bg-rose-500 text-white text-[11px] font-black px-2 py-0.5 rounded-full">0</span>
                 </button>
             </div>
 
+            <!-- Body Modale Tavolo -->
             <div class="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0">
-                <div id="colonna-menu-tavolo" class="flex-1 flex flex-col overflow-hidden min-h-0">
-                    <div id="container-categorie" class="flex overflow-x-auto gap-2 p-2.5 bg-slate-950/60 border-b border-slate-800 shrink-0"></div>
-                    <div id="container-prodotti" class="flex-1 overflow-y-auto p-3 grid grid-cols-2 sm:grid-cols-3 gap-2.5 content-start"></div>
 
-                    <div class="md:hidden px-3 pt-2.5 pb-16 bg-slate-950 border-t border-slate-800 flex items-center justify-between gap-2 shrink-0">
-                        <div>
-                            <div class="text-[10px] uppercase text-slate-400 font-bold">Totale provvisorio</div>
-                            <div id="mobile-footer-totale-rapido" class="text-base font-black text-amber-400">€ 0.00 (0 art.)</div>
+                <!-- Colonna Sinistra: Categorie & Prodotti -->
+                <div id="colonna-menu-tavolo" class="flex-1 flex flex-col border-b md:border-b-0 md:border-r border-slate-800 overflow-hidden bg-slate-950/60 min-h-0">
+                    <div id="container-categorie" class="flex gap-1.5 p-2.5 overflow-x-auto no-scrollbar border-b border-slate-800 shrink-0"></div>
+                    <div id="container-prodotti" class="flex-1 p-3 overflow-y-auto pb-4 grid grid-cols-2 sm:grid-cols-3 gap-2.5 content-start"></div>
+                    <div class="px-3 py-2 bg-slate-900 border-t border-slate-800 flex items-center justify-between gap-2 md:hidden shrink-0">
+                        <div class="text-xs">
+                            <span class="text-slate-400">Totale:</span>
+                            <span id="mobile-footer-totale-rapido" class="font-black text-amber-400 ml-1">€ 0.00 (0 art.)</span>
                         </div>
-                        <button type="button" onclick="impostaSchedaMobileTavolo('ordine')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-4 py-2.5 rounded-xl text-xs uppercase tracking-wide flex items-center gap-1.5 shadow active:scale-95 transition">
-                            Vedi Ordine <i class="fa-solid fa-arrow-right"></i>
+                        <button type="button" onclick="apriModalSupplemento()" class="bg-sky-600/25 hover:bg-sky-600/40 text-sky-200 border border-sky-500/40 font-black px-3 py-2 rounded-xl text-xs flex items-center gap-1.5 transition active:scale-95">
+                            <i class="fa-solid fa-pen-to-square"></i> Manuale
+                        </button>
+                        <button type="button" onclick="impostaSchedaMobileTavolo('ordine')" class="bg-amber-500 text-slate-950 font-black px-3.5 py-2 rounded-xl text-xs uppercase tracking-wide flex items-center gap-1.5 shadow active:scale-95">
+                            <span>Vedi Ordine</span>
+                            <i class="fa-solid fa-arrow-right"></i>
                         </button>
                     </div>
                 </div>
 
-                <div id="colonna-ordine-tavolo" class="hidden md:flex w-full md:w-96 flex-1 md:flex-initial flex-col bg-slate-900/95 shrink-0 min-h-0 md:border-l border-slate-800">
-                    <div class="px-3.5 py-2.5 bg-slate-950/60 border-b border-slate-800 flex justify-between items-center shrink-0">
+                <!-- Colonna Destra: Riepilogo Ordine & Azioni -->
+                <div id="colonna-ordine-tavolo" class="hidden md:flex w-full md:w-[400px] lg:w-[440px] flex-1 md:flex-none flex-col bg-slate-900 overflow-hidden shrink-0 min-h-0">
+                    <div class="px-4 py-2.5 bg-slate-800/70 border-b border-slate-800 flex justify-between items-center shrink-0">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Riepilogo Comanda</span>
                         <div class="flex items-center gap-2">
-                            <span class="text-xs font-black uppercase tracking-wider text-amber-400">Ordine Inserito</span>
-                            <span id="modal-tavolo-conteggio-articoli" class="text-xs font-bold bg-amber-500/15 text-amber-300 px-2 py-0.5 rounded-full">0 art.</span>
+                            <button type="button" onclick="apriModalSupplemento()" class="bg-sky-600/25 hover:bg-sky-600/40 text-sky-200 border border-sky-500/40 px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 transition active:scale-95" title="Aggiungi prodotto o supplemento manuale"><i class="fa-solid fa-pen-to-square"></i> Manuale</button>
+                            <span id="modal-tavolo-conteggio-articoli" class="text-xs text-slate-400 font-semibold">0 art.</span>
                         </div>
-                        <button type="button" onclick="impostaSchedaMobileTavolo('menu')" class="md:hidden text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 px-2.5 py-1 rounded-lg flex items-center gap-1 transition">
-                            <i class="fa-solid fa-plus"></i> Aggiungi altri
-                        </button>
                     </div>
 
-                    <div id="box-stato-invio-ordine" class="hidden px-3.5 py-2 bg-amber-500/10 border-b border-amber-500/30 text-[11px] text-amber-300 font-semibold flex items-center gap-2 shrink-0">
-                        <i class="fa-solid fa-circle-check text-emerald-400"></i>
-                        <span id="testo-stato-invio-ordine">Ordine già inviato</span>
-                    </div>
+                    <div id="lista-ordini-tavolo" class="flex-1 overflow-y-auto p-3 space-y-2.5 min-h-0"></div>
 
-                    <div id="lista-ordini-tavolo" class="flex-1 overflow-y-auto p-3 space-y-2.5"></div>
-
-                    <div class="p-3 pb-24 sm:pb-16 bg-slate-950 border-t border-slate-800 shrink-0 space-y-2">
-                        <div class="flex justify-between items-center text-slate-200">
-                            <span class="text-xs font-bold uppercase text-slate-400">Totale Conto</span>
-                            <span id="modal-tavolo-totale" class="text-xl font-black text-amber-400">€ 0.00</span>
+                    <!-- Footer Azioni Tavolo -->
+                    <div class="p-3 bg-slate-950 border-t border-slate-800 space-y-2 shrink-0">
+                        <div id="box-stato-invio-ordine" class="hidden text-[11px] bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 flex items-center justify-between text-slate-300">
+                            <span id="testo-stato-invio-ordine">Ordine già inviato</span>
+                            <span class="text-emerald-400 font-bold"><i class="fa-solid fa-check-double"></i></span>
                         </div>
 
-                        <div class="grid grid-cols-2 gap-2">
-                            <button type="button" onclick="apriModalNotaOrdine()" class="bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold py-2 rounded-xl text-xs border border-slate-700 transition active:scale-95"><i class="fa-solid fa-note-sticky"></i> Nota ordine</button>
-                            <button type="button" onclick="apriModalSupplemento()" class="bg-slate-800 hover:bg-slate-700 text-sky-300 font-bold py-2 rounded-xl text-xs border border-slate-700 transition active:scale-95"><i class="fa-solid fa-pen-to-square"></i> Prodotto manuale</button>
+                        <div class="flex justify-between items-center px-1">
+                            <span class="text-xs text-slate-400 font-bold uppercase">Totale Tavolo</span>
+                            <span id="modal-tavolo-totale" class="text-2xl font-black text-amber-400">€ 0.00</span>
                         </div>
+
                         <div class="grid grid-cols-3 gap-2">
-                            <button type="button" id="btn-invia-ordine-tavolo" onclick="inviaOrdineAutomatico()" class="col-span-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-3 px-3 rounded-xl text-xs uppercase tracking-wide flex items-center justify-center gap-1.5 shadow transition active:scale-95">
+                            <button type="button" id="btn-invia-ordine" onclick="inviaOrdineAutomatico()" class="col-span-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-3.5 px-3 rounded-xl text-xs sm:text-sm uppercase tracking-wide flex items-center justify-center gap-2 transition shadow-lg active:scale-95">
                                 <i class="fa-solid fa-paper-plane"></i> <span id="txt-btn-invia-ordine">Invia Ordine</span>
                             </button>
-                            <button type="button" onclick="stampaContoTavoloCorrente()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-3 px-2 rounded-xl text-xs flex items-center justify-center gap-1.5 border border-slate-700 transition active:scale-95" title="Stampa Pre-Conto">
+                            <button type="button" onclick="stampaContoTavoloCorrente()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-3.5 px-2 rounded-xl text-xs flex items-center justify-center gap-1.5 border border-slate-700 transition active:scale-95" title="Stampa Pre-Conto">
                                 <i class="fa-solid fa-receipt text-amber-400"></i> Conto
                             </button>
                         </div>
@@ -377,8 +356,11 @@
         <div class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-2xl">
             <h3 class="text-base font-bold text-amber-400 mb-1">Personalizza / Variante</h3>
             <p id="nome-prodotto-nota" class="text-xs text-slate-400 mb-4">Prodotto</p>
+
             <div id="container-note-presets" class="flex flex-wrap gap-1.5 mb-3 max-h-32 overflow-y-auto"></div>
+
             <textarea id="input-nota-prodotto" rows="3" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500 mb-4" placeholder="Es. Senza insalata, Ben cotto, Macchiato freddo..."></textarea>
+
             <div class="flex gap-2">
                 <button type="button" onclick="chiudiModalNota()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold py-2.5 rounded-xl text-xs transition">Annulla</button>
                 <button type="button" onclick="salvaNotaProdotto()" class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2.5 rounded-xl text-xs transition">Salva Nota</button>
@@ -404,8 +386,11 @@
                 <button type="button" id="btn-pronti-cucina" onclick="togglePannelloPronti('cucina')" class="bg-emerald-600/20 text-emerald-300 border border-emerald-600/40 px-3 py-2 rounded-xl text-xs font-bold transition">Pronti (0)</button>
             </div>
         </div>
+
         <div id="pannello-pronti-cucina" class="hidden bg-slate-900/60 border-b border-slate-800 p-3 space-y-2 max-h-[45vh] overflow-y-auto shrink-0"></div>
+
         <div id="riepilogo-cucina" class="hidden bg-slate-900 border-b border-slate-800 px-3 py-2 shrink-0 max-h-[30vh] overflow-y-auto"></div>
+
         <div id="container-ordini-cucina" class="flex-1 overflow-y-auto p-4 pb-28 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
     </div>
 
@@ -427,8 +412,11 @@
                 <button type="button" id="btn-pronti-bar" onclick="togglePannelloPronti('bar')" class="bg-emerald-600/20 text-emerald-300 border border-emerald-600/40 px-3 py-2 rounded-xl text-xs font-bold transition">Pronti (0)</button>
             </div>
         </div>
+
         <div id="pannello-pronti-bar" class="hidden bg-slate-900/60 border-b border-slate-800 p-3 space-y-2 max-h-[45vh] overflow-y-auto shrink-0"></div>
+
         <div id="riepilogo-bar" class="hidden bg-slate-900 border-b border-slate-800 px-3 py-2 shrink-0 max-h-[30vh] overflow-y-auto"></div>
+
         <div id="container-ordini-bar" class="flex-1 overflow-y-auto p-4 pb-28 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
     </div>
 
@@ -477,8 +465,8 @@
                 <div class="flex items-center gap-3">
                     <i class="fa-solid fa-sliders text-amber-500 text-xl"></i>
                     <div>
-                        <h2 class="font-bold text-base text-slate-100">Pannello Amministratore (Demo)</h2>
-                        <span class="text-xs text-slate-400">Nome Locale, Menu (max 6 categorie), Operatori e PIN</span>
+                        <h2 class="font-bold text-base text-slate-100">Pannello Amministratore</h2>
+                        <span class="text-xs text-slate-400">Logo, Menu, Disponibilità Prodotti, Operatori e Credenziali</span>
                     </div>
                 </div>
                 <button type="button" onclick="chiudiAdminModal()" class="w-8 h-8 bg-slate-700/50 hover:bg-slate-700 text-slate-300 rounded-full flex items-center justify-center transition">
@@ -487,26 +475,32 @@
             </div>
 
             <div class="flex-1 overflow-y-auto p-4 pb-24 space-y-6">
-                <!-- SEZIONE NOME LOCALE (NO LOGO BASE64 IN DEMO) -->
                 <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4">
                     <h3 class="text-sm font-bold text-amber-400 mb-3 flex items-center gap-2">
-                        <i class="fa-solid fa-store"></i> Nome Locale
+                        <i class="fa-solid fa-image"></i> Logo e Nome Locale
                     </h3>
-                    <div class="flex items-center gap-3">
-                        <div id="admin-logo-preview" class="w-14 h-14 rounded-2xl bg-slate-900 border border-slate-700 flex items-center justify-center text-amber-400 font-black text-lg shrink-0">
-                            DM
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                        <div id="admin-logo-preview" class="w-16 h-16 rounded-2xl bg-slate-900 border border-slate-700 flex items-center justify-center overflow-hidden text-amber-400 font-black text-lg shrink-0">
+                            OB
                         </div>
-                        <div class="flex-1 space-y-1.5">
+                        <div class="flex-1 w-full space-y-2.5">
                             <div class="flex gap-2">
-                                <input type="text" id="admin-nome-locale-input" placeholder="Nome locale (es. Bar Centrale)" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+                                <input type="text" id="admin-nome-locale-input" placeholder="Nome locale (es. Ordini Bar Demo)" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
                                 <button type="button" onclick="salvaNomeLocale()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-3 py-2 rounded-xl text-xs font-bold transition">Salva Nome</button>
                             </div>
-                            <p class="text-[11px] text-slate-500">Nella versione Demo vengono usate le iniziali del locale. Il caricamento del logo personalizzato è attivo nella versione completa.</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <label class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer transition inline-flex items-center gap-2">
+                                    <i class="fa-solid fa-upload text-amber-400"></i> Carica Immagine Logo
+                                    <input type="file" id="input-file-logo" accept="image/*" onchange="caricaLogoLocale(event)" class="hidden">
+                                </label>
+                                <button type="button" onclick="rimuoviLogoLocale()" class="bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 px-3 py-2 rounded-xl text-xs font-semibold transition">
+                                    Rimuovi Logo
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- SEZIONE OPERATORI -->
                 <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4">
                     <h3 class="text-sm font-bold text-amber-400 mb-3 flex items-center gap-2">
                         <i class="fa-solid fa-users"></i> Gestione Camerieri / Operatori
@@ -518,7 +512,6 @@
                     <div id="lista-admin-operatori" class="flex flex-wrap gap-2"></div>
                 </div>
 
-                <!-- SEZIONE NOTE PREDEFINITE -->
                 <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4">
                     <h3 class="text-sm font-bold text-amber-400 mb-3 flex items-center gap-2">
                         <i class="fa-solid fa-tags"></i> Note Predefinite / Varianti Rapide
@@ -530,20 +523,16 @@
                     <div id="lista-admin-note-predefinite" class="flex flex-wrap gap-2"></div>
                 </div>
 
-                <!-- SEZIONE CATEGORIE E PRODOTTI (MAX 6 CATEGORIE) -->
                 <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4">
                     <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
-                        <div>
-                            <h3 class="text-sm font-bold text-amber-400 flex items-center gap-2">
-                                <i class="fa-solid fa-utensils"></i> Categorie e Prodotti Menu
-                            </h3>
-                            <span id="conteggio-categorie-demo" class="text-[11px] text-slate-400">3 / 6 categorie consentite nella demo</span>
-                        </div>
+                        <h3 class="text-sm font-bold text-amber-400 flex items-center gap-2">
+                            <i class="fa-solid fa-utensils"></i> Categorie e Prodotti Menu (Disponibile / Esaurito)
+                        </h3>
                         <div class="flex items-center gap-2">
                             <button type="button" onclick="ripristinaMenuDemo()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 px-3 py-1.5 rounded-xl text-xs font-semibold transition">
                                 Ripristina Demo
                             </button>
-                            <button type="button" id="btn-nuova-categoria" onclick="aggiungiCategoria()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-3 py-1.5 rounded-xl text-xs font-bold transition">
+                            <button type="button" onclick="aggiungiCategoria()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-3 py-1.5 rounded-xl text-xs font-bold transition">
                                 + Nuova Categoria
                             </button>
                         </div>
@@ -551,27 +540,23 @@
                     <div id="lista-admin-categorie" class="space-y-4"></div>
                 </div>
 
-                <!-- SEZIONE PIN & DISCONNESSIONE CLOUD -->
                 <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4">
                     <h3 class="text-sm font-bold text-amber-400 mb-3 flex items-center gap-2">
-                        <i class="fa-solid fa-key"></i> PIN Cassa & Account Cloud
+                        <i class="fa-solid fa-key"></i> Sicurezza Credenziali
                     </h3>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-xs text-slate-400 mb-1">PIN Apertura POS (4 Cifre)</label>
-                            <div class="flex gap-2">
-                                <input type="password" id="admin-pin-input" maxlength="4" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
-                                <button type="button" onclick="salvaCredenzialiAdmin()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-4 py-2 rounded-xl text-xs font-bold transition shrink-0">
-                                    Salva PIN
-                                </button>
-                            </div>
+                            <input type="password" id="admin-pin-input" maxlength="4" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
                         </div>
-                        <div class="flex sm:justify-end">
-                            <button type="button" onclick="esciDaCloud()" class="bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 px-4 py-2 rounded-xl text-xs font-bold transition">
-                                <i class="fa-solid fa-right-from-bracket mr-1"></i> Disconnetti Account Cloud
-                            </button>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Password Amministratore</label>
+                            <input type="password" id="admin-password-input" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
                         </div>
                     </div>
+                    <button type="button" onclick="salvaCredenzialiAdmin()" class="mt-3 bg-amber-500 hover:bg-amber-400 text-slate-950 px-4 py-2 rounded-xl text-xs font-bold transition">
+                        Aggiorna Credenziali
+                    </button>
                 </div>
             </div>
         </div>
@@ -649,31 +634,14 @@
         </div>
     </div>
 
-    <!-- MODALE LOGIN CLOUD (OBBLIGATORIO IN DEMO) -->
     <div id="modal-login-cloud" class="hidden fixed inset-0 z-[80] bg-slate-950/95 flex items-center justify-center p-4">
         <div class="w-full max-w-xs bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-2xl">
-            <div class="flex items-center gap-2 mb-1">
-                <i class="fa-solid fa-cloud text-amber-400"></i>
-                <h3 class="text-base font-bold text-amber-400">Accesso Demo Cloud</h3>
-            </div>
-            <p id="login-sottotitolo" class="text-xs text-slate-400 mb-3">Inserisci le credenziali fornite per attivare la sincronizzazione.</p>
-            <input id="login-email" type="email" autocomplete="username" placeholder="Email (es. staff@bar.it)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 mb-2 focus:outline-none focus:border-amber-500">
-            <input id="login-password" type="password" autocomplete="current-password" placeholder="Password" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 mb-3 focus:outline-none focus:border-amber-500">
-            <button type="button" onclick="accediCloud()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2.5 rounded-xl text-xs transition">Accedi al Sistema</button>
-        </div>
-    </div>
-
-    <!-- MODALE VERIFICA ADMIN CON FIREBASE AUTH -->
-    <div id="modal-auth-admin" class="hidden fixed inset-0 z-[85] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="w-full max-w-xs bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-2xl">
-            <div class="flex items-center justify-between mb-2">
-                <h3 id="auth-admin-titolo" class="text-base font-bold text-amber-400">Accesso Amministratore</h3>
-                <button type="button" onclick="chiudiAuthAdmin()" class="text-slate-400 hover:text-slate-200"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-            <p id="auth-admin-desc" class="text-xs text-slate-400 mb-3">Inserisci la password amministratore del locale.</p>
-            <input id="auth-admin-email" type="email" readonly class="w-full bg-slate-950/60 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-400 mb-2">
-            <input id="auth-admin-password" type="password" placeholder="Password Amministratore" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 mb-3 focus:outline-none focus:border-amber-500">
-            <button type="button" onclick="confermaAuthAdmin()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2.5 rounded-xl text-xs transition">Conferma</button>
+            <h3 class="text-base font-bold text-amber-400 mb-1">Accesso al Cloud Demo</h3>
+            <p class="text-xs text-slate-400 mb-3">Accesso automatico fallito. Inserisci credenziali Firebase.</p>
+            <input id="login-email" type="email" autocomplete="username" value="staff@bar.it" placeholder="Email" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 mb-2 focus:outline-none focus:border-amber-500">
+            <input id="login-password" type="password" autocomplete="current-password" value="staFF22@#" placeholder="Password" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 mb-3 focus:outline-none focus:border-amber-500">
+            <button type="button" onclick="accediCloud()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2.5 rounded-xl text-xs mb-2 transition">Accedi</button>
+            <button type="button" onclick="document.getElementById('modal-login-cloud').classList.add('hidden')" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold py-2 rounded-xl text-xs transition">Continua in locale</button>
         </div>
     </div>
 
@@ -699,26 +667,72 @@
 
     <script>
         // =========================================================================
-        // GESTIONE MULTI-LOCALE TRAMITE URL (?locale=bar)
+        // GESTIONE SESSIONE ISOLATA PER OGNI UTENTE CHE PROVA LA DEMO
         // =========================================================================
-        const urlParams = new URLSearchParams(window.location.search);
-        const localeId = (urlParams.get("locale") || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
-        const MAX_CATEGORIE_DEMO = 6;
-        const DURATA_DEMO_MS = 15 * 24 * 60 * 60 * 1000; // 15 giorni
-
-        function applicaLocaleManuale() {
-            const val = document.getElementById("input-locale-manuale").value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
-            if (!val) { alert("Inserisci un codice locale valido."); return; }
-            window.location.search = "?locale=" + encodeURIComponent(val);
+        function generaCodiceSessione() {
+            const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+            let out = "";
+            for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+            return out;
         }
 
-        const BASE_PATH = localeId ? `tenants/${localeId}/barData` : "";
-        const LICENZA_PATH = localeId ? `tenants/${localeId}/licenza` : "";
-        const STORAGE_KEY_DB = localeId ? `pos_demo_db_${localeId}` : "pos_demo_db_default";
-        const STORAGE_KEY_PENDING = localeId ? `pos_demo_pending_${localeId}` : "pos_demo_pending_default";
+        function ottieniOInizializzaSessioneDemo() {
+            const url = new URL(window.location.href);
+            let sid = (url.searchParams.get("demo") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
+            if (!sid) {
+                sid = generaCodiceSessione();
+                url.searchParams.set("demo", sid);
+                window.history.replaceState({}, "", url.toString());
+            }
+            return sid;
+        }
+
+        const DEMO_SESSION_ID = ottieniOInizializzaSessioneDemo();
+        const FIREBASE_BASE_PATH = `demoSessions/${DEMO_SESSION_ID}/barData`;
+        const LOCAL_STORAGE_KEY = `ordinibar_demo_db_${DEMO_SESSION_ID}`;
+        const CHIAVE_PENDING = `ordinibar_demo_pending_${DEMO_SESSION_ID}`;
+
+        function copiaLinkSessioneDemo() {
+            const link = window.location.href;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(link).then(() => {
+                    mostraNotificaBanner("LINK SESSIONE COPIATO! APRILO SU UN ALTRO DISPOSITIVO");
+                }).catch(() => {
+                    prompt("Copia questo link per sincronizzare un altro dispositivo:", link);
+                });
+            } else {
+                prompt("Copia questo link per sincronizzare un altro dispositivo:", link);
+            }
+        }
+
+        function nuovaSessioneDemo() {
+            if (!confirm("Vuoi avviare una nuova sessione demo completamente pulita e isolata?")) return;
+            const url = new URL(window.location.href);
+            url.searchParams.set("demo", generaCodiceSessione());
+            window.location.href = url.toString();
+        }
+
+        // Gestione installazione PWA
+        let deferredPromptPWA = null;
+        window.addEventListener("beforeinstallprompt", (e) => {
+            e.preventDefault();
+            deferredPromptPWA = e;
+            const btn = document.getElementById("btn-installa-pwa");
+            if (btn) btn.classList.remove("hidden");
+        });
+
+        async function installaAppPWA() {
+            if (!deferredPromptPWA) return;
+            deferredPromptPWA.prompt();
+            const { outcome } = await deferredPromptPWA.userChoice;
+            if (outcome === "accepted") {
+                document.getElementById("btn-installa-pwa").classList.add("hidden");
+            }
+            deferredPromptPWA = null;
+        }
 
         // =========================================================================
-        // CONFIGURAZIONE FIREBASE DEMO (ordinibar-d0e55)
+        // CONFIGURAZIONE FIREBASE DEDICATO (ordinibar-d0e55)
         // =========================================================================
         const firebaseConfig = {
             apiKey: "AIzaSyCYMkNwfA2ikTvsG5uGFByxEneBrQ_ugIA",
@@ -730,6 +744,9 @@
             appId: "1:657644097815:web:1dd7d975c28ced7a68a752"
         };
 
+        const DEMO_AUTO_AUTH_EMAIL = "staff@bar.it";
+        const DEMO_AUTO_AUTH_PASS = "staFF22@#";
+
         let db = null;
         let firebaseDisponibile = false;
         let tavoliRaw = null;
@@ -739,7 +756,6 @@
         let isApplyingRemote = false;
         let ultimoErroreFirebase = "";
         let statoConnessioneCloud = "connecting";
-        let scadenzaLicenzaMs = null;
 
         try {
             if (typeof firebase !== "undefined" && firebaseConfig.databaseURL) {
@@ -748,7 +764,7 @@
             }
         } catch (e) {
             ultimoErroreFirebase = e.message || String(e);
-            console.warn("Firebase non disponibile:", e);
+            console.warn("Firebase non disponibile, uso LocalStorage:", e);
         }
 
         // =========================================================================
@@ -773,7 +789,8 @@
                 prodotti: [
                     { id: "b1", nome: "Acqua Naturale 0.5L", prezzo: 1.00, esaurito: false },
                     { id: "b2", nome: "Coca Cola Lattina", prezzo: 2.50, esaurito: false },
-                    { id: "b3", nome: "Birra alla Spina 0.4L", prezzo: 4.50, esaurito: false }
+                    { id: "b3", nome: "Birra alla Spina 0.4L", prezzo: 4.50, esaurito: false },
+                    { id: "b4", nome: "Spritz Aperol", prezzo: 4.00, esaurito: false }
                 ]
             },
             {
@@ -784,15 +801,16 @@
                     { id: "f1", nome: "Toast Classico", prezzo: 3.50, esaurito: false },
                     { id: "f2", nome: "Panino Cotto e Formaggio", prezzo: 4.50, esaurito: false },
                     { id: "f3", nome: "Club Sandwich", prezzo: 7.00, esaurito: false },
-                    { id: "f4", nome: "Insalatone della Casa", prezzo: 8.50, esaurito: false }
+                    { id: "f4", nome: "Insalatone Speciale", prezzo: 8.50, esaurito: false }
                 ]
             }
         ];
 
         const defaultData = {
-            nomeLocale: localeId ? localeId.toUpperCase() : "Locale Demo",
+            nomeLocale: "Ordini Bar Demo",
             logoBase64: "",
             pinCorretto: "1234",
+            adminPassword: "admin",
             operatoreCorrente: "Marco",
             operatori: ["Marco", "Sofia", "Luca", "Elena"],
             notePredefinite: ["Senza insalata", "Ben cotto", "Molto caldo", "Senza ghiaccio", "Al banco", "Asporto"],
@@ -800,7 +818,8 @@
             totalTavoli: 8,
             menu: JSON.parse(JSON.stringify(defaultMenu)),
             tavoli: {},
-            storico: []
+            storico: [],
+            createdAt: Date.now()
         };
 
         let appData = JSON.parse(JSON.stringify(defaultData));
@@ -820,10 +839,10 @@
         }
 
         function leggiPending() {
-            try { return JSON.parse(localStorage.getItem(STORAGE_KEY_PENDING) || "{}") || {}; } catch (e) { return {}; }
+            try { return JSON.parse(localStorage.getItem(CHIAVE_PENDING) || "{}") || {}; } catch (e) { return {}; }
         }
         function scriviPending(p) {
-            try { localStorage.setItem(STORAGE_KEY_PENDING, JSON.stringify(p)); } catch (e) {}
+            try { localStorage.setItem(CHIAVE_PENDING, JSON.stringify(p)); } catch (e) {}
         }
 
         function idsTavoli() {
@@ -958,11 +977,14 @@
         }
 
         function sanitizzaDati() {
-            if (!appData.nomeLocale) appData.nomeLocale = localeId ? localeId.toUpperCase() : "Locale Demo";
-            appData.logoBase64 = ""; // Disabilitato in demo per risparmio banda
+            if (!appData.nomeLocale) appData.nomeLocale = "Ordini Bar Demo";
+            if (typeof appData.logoBase64 !== "string") appData.logoBase64 = "";
 
             appData.pinCorretto = String(appData.pinCorretto || "1234").trim();
             if (!/^\d{4}$/.test(appData.pinCorretto)) appData.pinCorretto = "1234";
+
+            appData.adminPassword = String(appData.adminPassword || "admin").trim();
+            if (!appData.adminPassword) appData.adminPassword = "admin";
 
             if (!Array.isArray(appData.operatori) || appData.operatori.length === 0) {
                 appData.operatori = ["Marco", "Sofia", "Luca", "Elena"];
@@ -973,13 +995,13 @@
             if (!Array.isArray(appData.notePredefinite)) {
                 appData.notePredefinite = ["Senza insalata", "Ben cotto", "Molto caldo"];
             }
-            appData.totalTavoli = Math.min(50, Math.max(1, parseInt(appData.totalTavoli, 10) || 8));
+            appData.totalTavoli = Math.min(100, Math.max(1, parseInt(appData.totalTavoli, 10) || 8));
             if (!appData.pinOperatori || typeof appData.pinOperatori !== "object") appData.pinOperatori = {};
 
             if (!Array.isArray(appData.menu)) {
                 appData.menu = JSON.parse(JSON.stringify(defaultMenu));
             } else {
-                appData.menu = appData.menu.slice(0, MAX_CATEGORIE_DEMO).map(cat => {
+                appData.menu = appData.menu.map(cat => {
                     const prodsRaw = Array.isArray(cat.prodotti) ? cat.prodotti : Object.values(cat.prodotti || {});
                     return {
                         nome: cat.nome || "Categoria",
@@ -1027,17 +1049,17 @@
         }
 
         function inviaTavoloACloud(idTavolo, k, upd) {
-            if (!(isFirebaseInitialized && db && BASE_PATH)) return;
+            if (!(isFirebaseInitialized && db)) return;
             const copiaCloud = JSON.parse(JSON.stringify(appData.tavoli[k]));
             copiaCloud.ordini = copiaCloud.ordini.filter(o => !o.bozza);
             const perCloud = normalizzaOggettoTavolo(copiaCloud, idTavolo);
             perCloud.updatedAt = upd;
-            db.ref(`${BASE_PATH}/tavoli/${k}`).set(perCloud, (err) => {
+            db.ref(`${FIREBASE_BASE_PATH}/tavoli/${k}`).set(perCloud, (err) => {
                 if (err) {
                     erroriScrittura[idTavolo] = Date.now();
                     ultimoErroreFirebase = err.message || "Permesso negato su Firebase";
                     aggiornaStatoCloudBadge("error");
-                    gestisciErrorePermessiFirebase(err);
+                    mostraNotificaBanner("ERRORE CLOUD: CONTROLLA REGOLE FIREBASE!");
                 } else {
                     delete erroriScrittura[idTavolo];
                     ultimoErroreFirebase = "";
@@ -1051,28 +1073,28 @@
         function salvaTavoloSuCloud(idTavolo) {
             if (isApplyingRemote) return;
             const r = preparaScritturaTavolo(idTavolo);
-            localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(appData));
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appData));
             inviaTavoloACloud(idTavolo, r.k, r.upd);
         }
 
         function salvaTavoliInsieme(ids) {
             if (isApplyingRemote) return;
             const lista = [...new Set(ids)].map(id => ({ id, ...preparaScritturaTavolo(id) }));
-            localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(appData));
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appData));
             lista.forEach(x => inviaTavoloACloud(x.id, x.k, x.upd));
         }
 
-        function salvaDati(idTavoloSpecifico = null, soloMenu = false) {
+        function salvaDati(idTavoloSpecifico = null) {
             if (isApplyingRemote) return;
             sanitizzaDati();
-            localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(appData));
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appData));
 
-            if (isFirebaseInitialized && db && BASE_PATH) {
+            if (isFirebaseInitialized && db) {
                 const gestisciEsitoScrittura = (err) => {
                     if (err) {
                         ultimoErroreFirebase = err.message || "Permesso negato su Firebase";
                         aggiornaStatoCloudBadge("error");
-                        gestisciErrorePermessiFirebase(err);
+                        mostraNotificaBanner("ERRORE CLOUD: CONTROLLA REGOLE FIREBASE!");
                     } else {
                         ultimoErroreFirebase = "";
                         aggiornaStatoCloudBadge("online");
@@ -1081,26 +1103,14 @@
 
                 if (idTavoloSpecifico) {
                     salvaTavoloSuCloud(idTavoloSpecifico);
-                } else if (soloMenu) {
-                    db.ref(`${BASE_PATH}/menu`).set(appData.menu, gestisciEsitoScrittura);
                 } else {
                     const payload = Object.assign({}, appData);
                     delete payload.operatoreCorrente;
                     delete payload.tavoli;
                     delete payload.storico;
-                    db.ref(BASE_PATH).update(payload, gestisciEsitoScrittura);
+                    payload.createdAt = payload.createdAt || Date.now();
+                    db.ref(FIREBASE_BASE_PATH).update(payload, gestisciEsitoScrittura);
                 }
-            }
-        }
-
-        function gestisciErrorePermessiFirebase(err) {
-            const msg = String(err && err.message || "").toLowerCase();
-            if (scadenzaLicenzaMs && Date.now() >= scadenzaLicenzaMs) {
-                document.getElementById("modal-demo-scaduta").classList.remove("hidden");
-            } else if (msg.includes("permission_denied")) {
-                mostraNotificaBanner("OPERAZIONE NON CONSENTITA (DEMO SCADUTA O SOLO ADMIN)");
-            } else {
-                mostraNotificaBanner("ERRORE CLOUD: VERIFICA CONNESSIONE");
             }
         }
 
@@ -1112,9 +1122,9 @@
 
             if (stato === "online") {
                 dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] shrink-0 cursor-pointer";
-                dot.title = "Online sincronizzato con Firebase (clicca per info)";
+                dot.title = `Online sessione ${DEMO_SESSION_ID}`;
                 if (txt) {
-                    txt.textContent = `Demo: ${localeId}`;
+                    txt.textContent = `Demo ${DEMO_SESSION_ID} Online`;
                     txt.className = "text-[10px] text-emerald-400 font-bold tracking-wider uppercase";
                 }
             } else if (stato === "error") {
@@ -1135,25 +1145,19 @@
         }
 
         function mostraDiagnosticaCloud() {
-            const scadStr = scadenzaLicenzaMs ? new Date(scadenzaLicenzaMs).toLocaleDateString("it-IT") : "In attivazione";
             if (statoConnessioneCloud === "online") {
-                alert(`Connessione Demo Cloud ATTIVA!
-Locale ID: ${localeId}
-Scadenza Demo: ${scadStr}
-Max Categorie: ${MAX_CATEGORIE_DEMO}`);
+                alert(`Connessione Firebase ATTIVA!\nSessione Demo Isolata: ${DEMO_SESSION_ID}\nPercorso Cloud: ${FIREBASE_BASE_PATH}\nCondividi l'URL corrente per sincronizzare un secondo dispositivo su questa stessa sessione.`);
             } else {
-                alert(`Stato Cloud: ${statoConnessioneCloud.toUpperCase()}
-Locale ID: ${localeId}
-Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
+                alert(`Stato Cloud: ${statoConnessioneCloud.toUpperCase()}\nDettaglio: ${ultimoErroreFirebase || "Verifica la connessione Internet o le Regole (Rules) su Firebase Realtime Database."}`);
             }
         }
 
         function forzaSincronizzazioneCloud() {
-            if (!isFirebaseInitialized || !db || !BASE_PATH) {
+            if (!isFirebaseInitialized || !db) {
                 mostraDiagnosticaCloud();
                 return;
             }
-            db.ref(BASE_PATH).once("value", (snapshot) => {
+            db.ref(FIREBASE_BASE_PATH).once("value", (snapshot) => {
                 const data = snapshot.val();
                 if (data) {
                     const operatoreLocale = appData.operatoreCorrente;
@@ -1163,7 +1167,7 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
                         appData.operatoreCorrente = operatoreLocale;
                     }
                     sanitizzaDati();
-                    localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(appData));
+                    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appData));
                     aggiornaInterfaccia();
                     if (tavoloSelezionatoId) {
                         renderizzaProdottiTab();
@@ -1173,57 +1177,13 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
                     mostraNotificaBanner("SINCRONIZZATO CON IL CLOUD!");
                 } else {
                     salvaDati();
-                    mostraNotificaBanner("DATI INVIATI AL CLOUD!");
+                    mostraNotificaBanner("SESSIONE INIZIALIZZATA SUL CLOUD!");
                 }
             }, (err) => {
                 ultimoErroreFirebase = err.message;
                 aggiornaStatoCloudBadge("error");
                 mostraDiagnosticaCloud();
             });
-        }
-
-        // =========================================================================
-        // CONTROLLO LICENZA 15 GIORNI
-        // =========================================================================
-        function verificaEInizializzaLicenza() {
-            if (!isFirebaseInitialized || !db || !LICENZA_PATH) return;
-            db.ref(LICENZA_PATH).on("value", (snap) => {
-                const lic = snap.val();
-                if (lic && lic.scadenza) {
-                    scadenzaLicenzaMs = Number(lic.scadenza);
-                    aggiornaBannerGiorniDemo();
-                    if (Date.now() >= scadenzaLicenzaMs) {
-                        document.getElementById("modal-demo-scaduta").classList.remove("hidden");
-                    }
-                } else {
-                    // Se l'utente attuale è admin@<locale>.it, imposta i 15 giorni al primo avvio
-                    const user = firebase.auth().currentUser;
-                    if (user && user.email === `admin@${localeId}.it`) {
-                        const nuovaScadenza = Date.now() + DURATA_DEMO_MS;
-                        db.ref(LICENZA_PATH).set({
-                            scadenza: nuovaScadenza,
-                            piano: "demo",
-                            creataIl: Date.now()
-                        }).catch(() => {});
-                    }
-                }
-            }, () => {
-                // Se la lettura viene rifiutata dalle rules per scadenza superata, blocca
-                document.getElementById("modal-demo-scaduta").classList.remove("hidden");
-            });
-        }
-
-        function aggiornaBannerGiorniDemo() {
-            const el = document.getElementById("giorni-rimasti-demo");
-            if (!el || !scadenzaLicenzaMs) return;
-            const diff = scadenzaLicenzaMs - Date.now();
-            if (diff <= 0) {
-                el.textContent = "SCADUTA";
-                document.getElementById("modal-demo-scaduta").classList.remove("hidden");
-            } else {
-                const gg = Math.ceil(diff / (24 * 60 * 60 * 1000));
-                el.textContent = `${gg} ${gg === 1 ? "giorno rimasto" : "giorni rimasti"}`;
-            }
         }
 
         function controllaNuoviOrdiniInArrivo() {
@@ -1262,11 +1222,11 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
         }
 
         function ruoloDispositivo() {
-            return localStorage.getItem("pos_demo_ruolo") || "tutti";
+            return localStorage.getItem("ordinibar_demo_ruolo") || "tutti";
         }
 
         function impostaRuolo(v) {
-            localStorage.setItem("pos_demo_ruolo", v);
+            localStorage.setItem("ordinibar_demo_ruolo", v);
         }
 
         function notificaNuovaComandaReparto(reparto, idTavolo) {
@@ -1289,116 +1249,82 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
             }
         }
 
-        // =========================================================================
-        // AUTENTICAZIONE CLOUD & VERIFICA ADMIN
-        // =========================================================================
+        // Pulizia automatica sessioni demo più vecchie di 24 ore
+        function pulisciSessioniDemoScadute() {
+            if (!isFirebaseInitialized || !db) return;
+            const limite = Date.now() - 24 * 3600 * 1000;
+            db.ref("demoSessions").once("value", (snap) => {
+                const all = snap.val();
+                if (!all || typeof all !== "object") return;
+                Object.keys(all).forEach(sid => {
+                    if (sid === DEMO_SESSION_ID) return;
+                    const created = all[sid] && all[sid].barData && Number(all[sid].barData.createdAt);
+                    if (created && created < limite) {
+                        db.ref(`demoSessions/${sid}`).remove().catch(() => {});
+                    }
+                });
+            }).catch(() => {});
+        }
+
         function avviaConAuth() {
-            if (!localeId) {
-                document.getElementById("modal-no-locale").classList.remove("hidden");
-                return;
-            }
-            if (!firebaseDisponibile || typeof firebase.auth !== "function") {
-                caricaDatiIniziali();
-                return;
-            }
+            if (!firebaseDisponibile || typeof firebase.auth !== "function") { caricaDatiIniziali(); return; }
+            let tentativoAutoLogin = false;
             firebase.auth().onAuthStateChanged((user) => {
                 if (user) {
-                    const emailAttesaStaff = `staff@${localeId}.it`;
-                    const emailAttesaAdmin = `admin@${localeId}.it`;
-                    if (user.email !== emailAttesaStaff && user.email !== emailAttesaAdmin) {
-                        alert(`L'account connesso (${user.email}) non appartiene al locale "${localeId}". Effettua l'accesso con staff@${localeId}.it`);
-                        firebase.auth().signOut();
-                        return;
-                    }
                     db = firebase.database();
                     isFirebaseInitialized = true;
                     document.getElementById("modal-login-cloud").classList.add("hidden");
-                    verificaEInizializzaLicenza();
                     caricaDatiIniziali();
+                    pulisciSessioniDemoScadute();
+                } else if (!tentativoAutoLogin) {
+                    tentativoAutoLogin = true;
+                    firebase.auth().signInWithEmailAndPassword(DEMO_AUTO_AUTH_EMAIL, DEMO_AUTO_AUTH_PASS).catch((err) => {
+                        ultimoErroreFirebase = err.message || err.code;
+                        isFirebaseInitialized = false;
+                        db = null;
+                        caricaDatiIniziali();
+                        document.getElementById("modal-login-cloud").classList.remove("hidden");
+                    });
                 } else {
                     isFirebaseInitialized = false;
                     db = null;
-                    const emailInput = document.getElementById("login-email");
-                    if (emailInput && !emailInput.value) {
-                        emailInput.value = `staff@${localeId}.it`;
-                    }
-                    document.getElementById("login-sottotitolo").textContent = `Locale: ${localeId.toUpperCase()} — Inserisci le credenziali demo.`;
+                    caricaDatiIniziali();
                     document.getElementById("modal-login-cloud").classList.remove("hidden");
                 }
             });
         }
 
         function accediCloud() {
-            const email = document.getElementById("login-email").value.trim().toLowerCase();
+            const email = document.getElementById("login-email").value.trim();
             const pw = document.getElementById("login-password").value;
-            if (!email || !pw) { alert("Inserisci email e password."); return; }
-            firebase.auth().signInWithEmailAndPassword(email, pw).catch(e => {
-                alert("Accesso non riuscito: " + (e.message || e.code));
-            });
-        }
-
-        function esciDaCloud() {
-            if (firebaseDisponibile && typeof firebase.auth === "function") {
-                firebase.auth().signOut().then(() => {
-                    window.location.reload();
-                });
-            }
-        }
-
-        let callbackDopoAuthAdmin = null;
-
-        function richiediVerificaAdmin(titolo, descrizione, callback) {
-            if (!isFirebaseInitialized) {
-                alert("Devi essere connesso al Cloud per eseguire questa operazione.");
-                return;
-            }
-            const user = firebase.auth().currentUser;
-            const emailAdmin = `admin@${localeId}.it`;
-            // Se l'utente loggato è già admin@<locale>.it, apri direttamente
-            if (user && user.email === emailAdmin) {
-                callback();
-                return;
-            }
-            callbackDopoAuthAdmin = callback;
-            document.getElementById("auth-admin-titolo").textContent = titolo || "Accesso Amministratore";
-            document.getElementById("auth-admin-desc").textContent = descrizione || "Inserisci la password dell'account amministratore.";
-            document.getElementById("auth-admin-email").value = emailAdmin;
-            document.getElementById("auth-admin-password").value = "";
-            document.getElementById("modal-auth-admin").classList.remove("hidden");
-        }
-
-        function chiudiAuthAdmin() {
-            document.getElementById("modal-auth-admin").classList.add("hidden");
-            callbackDopoAuthAdmin = null;
-        }
-
-        function confermaAuthAdmin() {
-            const emailAdmin = document.getElementById("auth-admin-email").value.trim();
-            const pw = document.getElementById("auth-admin-password").value;
-            if (!pw) { alert("Inserisci la password amministratore."); return; }
-
-            firebase.auth().signInWithEmailAndPassword(emailAdmin, pw).then(() => {
-                const cb = callbackDopoAuthAdmin;
-                chiudiAuthAdmin();
-                if (typeof cb === "function") cb();
-            }).catch(() => {
-                alert("Password Amministratore errata!");
-            });
+            firebase.auth().signInWithEmailAndPassword(email, pw).catch(e => alert("Accesso non riuscito: " + (e.message || e.code)));
         }
 
         function caricaDatiIniziali() {
-            const locale = localStorage.getItem(STORAGE_KEY_DB);
+            const locale = localStorage.getItem(LOCAL_STORAGE_KEY);
             if (locale) {
                 try {
                     const parsed = JSON.parse(locale);
                     appData = Object.assign({}, defaultData, parsed);
-                } catch (e) {}
+                } catch (e) {
+                    console.error("Errore lettura localStorage", e);
+                }
             }
             sanitizzaDati();
             controllaNuoviOrdiniInArrivo();
             aggiornaInterfaccia();
 
-            if (isFirebaseInitialized && db && BASE_PATH) {
+            if (isFirebaseInitialized && db) {
+                db.ref(`${FIREBASE_BASE_PATH}/_healthCheck`).set(Date.now(), (err) => {
+                    if (err) {
+                        ultimoErroreFirebase = err.message || "Scrittura negata";
+                        aggiornaStatoCloudBadge("error");
+                    } else {
+                        ultimoErroreFirebase = "";
+                        aggiornaStatoCloudBadge("online");
+                    }
+                });
+
                 db.ref(".info/connected").on("value", (snap) => {
                     if (snap.val() === true) {
                         aggiornaStatoCloudBadge(ultimoErroreFirebase ? "error" : "online");
@@ -1407,16 +1333,10 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
                     }
                 });
 
-                ["nomeLocale", "pinCorretto", "operatori", "pinOperatori", "notePredefinite", "totalTavoli", "menu", "tavoli"].forEach(k => {
-                    db.ref(`${BASE_PATH}/${k}`).on("value", (snap) => {
+                ["nomeLocale", "logoBase64", "pinCorretto", "adminPassword", "operatori", "pinOperatori", "notePredefinite", "totalTavoli", "menu", "tavoli"].forEach(k => {
+                    db.ref(`${FIREBASE_BASE_PATH}/${k}`).on("value", (snap) => {
                         const v = snap.val();
-                        if (v === null && k === "menu") {
-                            const user = firebase.auth().currentUser;
-                            if (user && user.email === `admin@${localeId}.it`) {
-                                salvaDati();
-                            }
-                            return;
-                        }
+                        if (v === null && k === "menu") { salvaDati(); return; }
                         isApplyingRemote = true;
 
                         const pendingNow = leggiPending();
@@ -1475,7 +1395,7 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
                             if (info.nota && !tv.notaOrdine) tv.notaOrdine = info.nota;
                         });
 
-                        localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(appData));
+                        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appData));
                         controllaNuoviOrdiniInArrivo();
                         aggiornaInterfaccia();
                         if (tavoloSelezionatoId) {
@@ -1489,7 +1409,6 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
                     }, (err) => {
                         ultimoErroreFirebase = err.message || "Errore lettura Firebase";
                         aggiornaStatoCloudBadge("error");
-                        gestisciErrorePermessiFirebase(err);
                     });
                 });
             } else {
@@ -1559,19 +1478,27 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
         }
 
         // =========================================================================
-        // BRANDING: NOME LOCALE
+        // BRANDING: LOGO & NOME LOCALE
         // =========================================================================
         function applicaBrandingLocale() {
-            const nome = appData.nomeLocale || (localeId ? localeId.toUpperCase() : "Locale Demo");
-            document.title = `${nome} - POS Demo`;
+            const nome = appData.nomeLocale || "Ordini Bar Demo";
+            document.title = `${nome} (${DEMO_SESSION_ID})`;
             document.getElementById("header-nome-locale").textContent = nome;
             document.getElementById("lock-nome-locale").textContent = nome;
+            const badgeSess = document.getElementById("badge-sessione-demo");
+            if (badgeSess) badgeSess.textContent = DEMO_SESSION_ID;
 
             const headerLogo = document.getElementById("header-logo-wrapper");
             const lockLogo = document.getElementById("lock-logo-wrapper");
-            const iniziali = nome.split(" ").map(p => p[0] || "").join("").slice(0, 2).toUpperCase() || "DM";
-            headerLogo.textContent = iniziali;
-            lockLogo.innerHTML = `<i class="fa-solid fa-lock"></i>`;
+
+            if (appData.logoBase64) {
+                headerLogo.innerHTML = `<img src="${appData.logoBase64}" alt="Logo" class="w-full h-full object-cover">`;
+                lockLogo.innerHTML = `<img src="${appData.logoBase64}" alt="Logo" class="w-full h-full object-cover">`;
+            } else {
+                const iniziali = nome.split(" ").map(p => p[0] || "").join("").slice(0, 2).toUpperCase() || "OB";
+                headerLogo.textContent = iniziali;
+                lockLogo.innerHTML = `<i class="fa-solid fa-lock"></i>`;
+            }
         }
 
         function salvaNomeLocale() {
@@ -1580,16 +1507,62 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
                 appData.nomeLocale = val;
                 salvaDati();
                 applicaBrandingLocale();
-                renderizzaAnteprimaLogoAdmin();
                 mostraNotificaBanner("NOME LOCALE AGGIORNATO!");
             }
+        }
+
+        function caricaLogoLocale(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const maxDim = 220;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w > h) {
+                            h = Math.round((h * maxDim) / w);
+                            w = maxDim;
+                        } else {
+                            w = Math.round((w * maxDim) / h);
+                            h = maxDim;
+                        }
+                    }
+                    const canvas = document.createElement("canvas");
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext("2d");
+                    ctx.drawImage(img, 0, 0, w, h);
+                    appData.logoBase64 = canvas.toDataURL("image/png", 0.85);
+                    salvaDati();
+                    applicaBrandingLocale();
+                    renderizzaAnteprimaLogoAdmin();
+                    mostraNotificaBanner("LOGO CARICATO!");
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function rimuoviLogoLocale() {
+            appData.logoBase64 = "";
+            salvaDati();
+            applicaBrandingLocale();
+            renderizzaAnteprimaLogoAdmin();
+            mostraNotificaBanner("LOGO RIMOSSO");
         }
 
         function renderizzaAnteprimaLogoAdmin() {
             const box = document.getElementById("admin-logo-preview");
             if (!box) return;
-            const nome = appData.nomeLocale || "DM";
-            box.textContent = nome.split(" ").map(p => p[0] || "").join("").slice(0, 2).toUpperCase() || "DM";
+            if (appData.logoBase64) {
+                box.innerHTML = `<img src="${appData.logoBase64}" alt="Logo" class="w-full h-full object-cover">`;
+            } else {
+                box.textContent = "OB";
+            }
         }
 
         // =========================================================================
@@ -1634,7 +1607,7 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
                 operatoreBloccato = Boolean(opConPin);
                 if (opConPin) {
                     appData.operatoreCorrente = opConPin;
-                    localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(appData));
+                    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appData));
                 }
                 document.getElementById("modal-lock").classList.add("hidden");
                 pinInserito = "";
@@ -1686,11 +1659,11 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
 
         function cambiaOperatore(nuovoOp) {
             appData.operatoreCorrente = nuovoOp;
-            localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(appData));
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appData));
         }
 
         // =========================================================================
-        // MAPPA TAVOLI
+        // MAPPA TAVOLI (LIBERO = VERDE, OCCUPATO = ROSSO)
         // =========================================================================
         function renderizzaTavoli() {
             const container = document.getElementById("griglia-tavoli");
@@ -2002,7 +1975,7 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
 
         function modificaNumeroTavoli(delta) {
             const nuovo = appData.totalTavoli + delta;
-            if (nuovo >= 1 && nuovo <= 50) {
+            if (nuovo >= 1 && nuovo <= 100) {
                 if (tavoliOccupatiOltre(nuovo)) return;
                 appData.totalTavoli = nuovo;
                 salvaDati();
@@ -2012,7 +1985,7 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
 
         function impostaNumeroTavoli(val) {
             const num = parseInt(val, 10);
-            if (num >= 1 && num <= 50) {
+            if (num >= 1 && num <= 100) {
                 if (tavoliOccupatiOltre(num)) { renderizzaTavoli(); return; }
                 appData.totalTavoli = num;
                 salvaDati();
@@ -2120,10 +2093,10 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
             container.innerHTML = "";
 
             appData.menu.forEach((cat, idx) => {
-                if (cat.disattivata) return;
                 const btn = document.createElement("button");
                 btn.type = "button";
                 btn.className = `px-3.5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition border flex items-center gap-1.5 ${idx === categoriaSelezionataIndex ? "bg-amber-500 text-slate-950 border-amber-400" : "bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800"}`;
+                if (cat.disattivata) return;
                 const icone = `${cat.inCucina ? '<i class="fa-solid fa-utensils text-[10px]"></i>' : ""}${cat.inBar ? '<i class="fa-solid fa-mug-hot text-[10px]"></i>' : ""}`;
                 btn.innerHTML = `<span>${esc(cat.nome)}</span>${icone}`;
                 btn.onclick = () => {
@@ -2444,7 +2417,10 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
             if (!tavoloSelezionatoId) return;
             const idTavolo = tavoloSelezionatoId;
             const tav = getTavolo(idTavolo);
-            if (!tav || tav.ordini.length === 0) return;
+            if (!tav || tav.ordini.length === 0) {
+                alert("Il tavolo non ha ordini da chiudere!");
+                return;
+            }
 
             if (metodoPagamentoScelto) {
                 const recordStorico = {
@@ -2473,8 +2449,8 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
                 appData.tavoli[keyTavolo(idTavolo)] = creaTavoloLibero(idTavolo, prenRimasta);
 
                 salvaTavoloSuCloud(idTavolo);
-                if (isFirebaseInitialized && db && BASE_PATH) {
-                    db.ref(`${BASE_PATH}/storico/${recordStorico.id}`).set(recordStorico);
+                if (isFirebaseInitialized && db) {
+                    db.ref(`${FIREBASE_BASE_PATH}/storico/${recordStorico.id}`).set(recordStorico);
                 }
                 controllaNuoviOrdiniInArrivo();
                 chiudiModalTavolo();
@@ -2633,20 +2609,20 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
 
         function verificaERinviaConCloud(idTavolo) {
             const tav = getTavolo(idTavolo);
-            const msgOk = "Nessuna riga nuova da inviare: è già tutto stato mandato.";
+            const msgOk = "Nessuna riga nuova da inviare: è già tutto stato mandato (o le categorie non hanno un reparto attivo nel Pannello Admin).";
             const candidate = tav.ordini.filter(o =>
                 (isProdottoCucina(o) && o.inviatoCucina && !o.prontoCucina) ||
                 (isProdottoBar(o) && o.inviatoBar && !o.prontoBar));
             if (candidate.length === 0) { alert(msgOk); return; }
 
-            if (!isFirebaseInitialized || !db || !BASE_PATH) {
-                if (confirm("Dispositivo non collegato al cloud. Reinviare comunque le righe non ancora pronte?")) {
+            if (!isFirebaseInitialized || !db) {
+                if (confirm("Questo dispositivo non è collegato al cloud, quindi non posso verificare cosa è arrivato a cucina/bar.\n\nReinviare comunque le righe non ancora pronte?")) {
                     forzaReinvioRighe(idTavolo, candidate);
                 }
                 return;
             }
 
-            db.ref(`${BASE_PATH}/tavoli/${keyTavolo(idTavolo)}`).once("value").then(snap => {
+            db.ref(`${FIREBASE_BASE_PATH}/tavoli/${keyTavolo(idTavolo)}`).once("value").then(snap => {
                 const remoto = snap.val();
                 const righeRemote = remoto ? (Array.isArray(remoto.ordini) ? remoto.ordini : Object.values(remoto.ordini || {})) : [];
                 const mappa = new Map(righeRemote.map(o => [o.uuid, o]));
@@ -2664,7 +2640,7 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
                     forzaReinvioRighe(idTavolo, mancanti);
                 }
             }).catch(() => {
-                if (confirm("Non riesco a controllare il cloud. Reinviare comunque le righe non ancora pronte?")) {
+                if (confirm("Non riesco a controllare il cloud (connessione assente?).\n\nReinviare comunque le righe non ancora pronte?")) {
                     forzaReinvioRighe(idTavolo, candidate);
                 }
             });
@@ -2715,7 +2691,7 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
             renderizzaVistaBar();
         }
 
-        setInterval(() => { renderizzaVistaCucina(); renderizzaVistaBar(); aggiornaBannerGiorniDemo(); }, 30000);
+        setInterval(() => { renderizzaVistaCucina(); renderizzaVistaBar(); }, 30000);
 
         function apriVistaCucina() {
             renderizzaVistaCucina();
@@ -2860,14 +2836,14 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
         }
 
         function statoRiepilogo(reparto) {
-            const v = localStorage.getItem("pos_demo_riepilogo_" + reparto);
+            const v = localStorage.getItem("ordinibar_demo_riepilogo_" + reparto);
             if (v === "0" || v === "off") return "off";
             if (v === "solo") return "solo";
             return "on";
         }
 
         function impostaRiepilogo(reparto, stato) {
-            localStorage.setItem("pos_demo_riepilogo_" + reparto, stato);
+            localStorage.setItem("ordinibar_demo_riepilogo_" + reparto, stato);
             renderizzaRiepilogo(reparto);
         }
 
@@ -3181,8 +3157,8 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
         function apriStoricoModal() {
             document.getElementById("modal-storico").classList.remove("hidden");
             document.getElementById("venduto-data").value = dataLocaleISO(new Date());
-            if (isFirebaseInitialized && db && BASE_PATH) {
-                db.ref(`${BASE_PATH}/storico`).once("value", (s) => {
+            if (isFirebaseInitialized && db) {
+                db.ref(`${FIREBASE_BASE_PATH}/storico`).once("value", (s) => {
                     const v = s.val();
                     if (v) appData.storico = Object.values(v);
                     sanitizzaDati();
@@ -3306,15 +3282,13 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
             const rec = appData.storico[idx];
             if (!rec) return;
             const descr = `${nomeTavolo(rec.tavolo)} • € ${Number(rec.totale).toFixed(2)} • chiuso ${rec.oraChiusura}`;
-            richiediVerificaAdmin("Elimina Vendita", `Conferma con password Admin per eliminare:\n${descr}`, () => {
-                appData.storico = appData.storico.filter(r => r.id !== rec.id);
-                if (isFirebaseInitialized && db && BASE_PATH && rec.id !== undefined) {
-                    db.ref(`${BASE_PATH}/storico/${rec.id}`).remove();
-                }
-                localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(appData));
-                renderizzaStorico();
-                mostraNotificaBanner("VENDITA ELIMINATA");
-            });
+            if (prompt(`Password amministratore per eliminare questa vendita:\n${descr}`) !== appData.adminPassword) { alert("Password errata."); return; }
+            if (!confirm(`Eliminare definitivamente questa vendita?\n${descr}\n\nNon potrà essere recuperata e verrà tolta dai totali.`)) return;
+            appData.storico = appData.storico.filter(r => r.id !== rec.id);
+            if (isFirebaseInitialized && db && rec.id !== undefined) db.ref(`${FIREBASE_BASE_PATH}/storico/${rec.id}`).remove();
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appData));
+            renderizzaStorico();
+            mostraNotificaBanner("VENDITA ELIMINATA");
         }
 
         function esportaStoricoCSV() {
@@ -3322,20 +3296,18 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
             appData.storico.forEach(s => righe.push([s.oraChiusura, nomeTavolo(s.tavolo), s.operatoreChiusura, (s.ordini || []).length, Number(s.totale).toFixed(2).replace(".", ","), s.metodo || ""].join(";")));
             const a = document.createElement("a");
             a.href = URL.createObjectURL(new Blob(["\ufeff" + righe.join("\n")], { type: "text/csv;charset=utf-8" }));
-            a.download = `storico_${localeId || "demo"}_` + new Date().toISOString().slice(0, 10) + ".csv";
+            a.download = `storico_demo_${DEMO_SESSION_ID}_` + new Date().toISOString().slice(0, 10) + ".csv";
             a.click();
         }
 
         function svuotaStorico() {
-            richiediVerificaAdmin("Svuota Storico", "Inserisci la password Admin per cancellare lo storico dei tavoli chiusi.", () => {
-                if (confirm("Vuoi cancellare definitivamente tutto lo storico dei tavoli chiusi?")) {
-                    appData.storico = [];
-                    if (isFirebaseInitialized && db && BASE_PATH) db.ref(`${BASE_PATH}/storico`).remove();
-                    localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(appData));
-                    renderizzaStorico();
-                    mostraNotificaBanner("STORICO SVUOTATO");
-                }
-            });
+            if (prompt("Password amministratore per svuotare lo storico:") !== appData.adminPassword) { alert("Password errata."); return; }
+            if (confirm("Vuoi cancellare tutto lo storico dei tavoli chiusi?")) {
+                appData.storico = [];
+                if (isFirebaseInitialized && db) db.ref(`${FIREBASE_BASE_PATH}/storico`).remove();
+                salvaDati();
+                renderizzaStorico();
+            }
         }
 
         // =========================================================================
@@ -3380,6 +3352,10 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
             const totale = sommaEuro(tav.ordini);
             const righe = raggruppaArticoli(tav.ordini);
 
+            const logoHTML = appData.logoBase64
+                ? `<div style="text-align:center; margin-bottom:4px;"><img src="${appData.logoBase64}" style="max-height:48px; margin:0 auto;"></div>`
+                : "";
+
             const articoliHTML = righe.map(item => {
                 const sub = Math.round(item.prezzoUnitario * item.quantita * 100) / 100;
                 return `
@@ -3392,7 +3368,8 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
             }).join("");
 
             areaStampa.innerHTML = `
-                <div style="text-align:center; font-weight:bold; font-size:16px; margin-bottom:4px;">${esc((appData.nomeLocale || "LOCALE DEMO").toUpperCase())}</div>
+                ${logoHTML}
+                <div style="text-align:center; font-weight:bold; font-size:16px; margin-bottom:4px;">${esc((appData.nomeLocale || "ORDINI BAR DEMO").toUpperCase())}</div>
                 <div style="text-align:center; font-size:11px; margin-bottom:8px;">PRE-CONTO ${nomeTavolo(tav.id).toUpperCase()}</div>
                 <hr style="border:none; border-top:1px dashed #000; margin:6px 0;">
                 <div>Data: ${dataOraCorrenteStr()}</div>
@@ -3404,7 +3381,7 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
                     <span>TOTALE:</span>
                     <span>€ ${totale.toFixed(2)}</span>
                 </div>
-                <div style="text-align:center; margin-top:12px; font-size:10px;">*** VERSIONE DEMO - NON FISCALE ***</div>
+                <div style="text-align:center; margin-top:12px; font-size:10px;">*** DEMO NON FISCALE ***</div>
             `;
 
             window.print();
@@ -3443,18 +3420,22 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
         }
 
         // =========================================================================
-        // PANNELLO ADMIN (CON VERIFICA FIREBASE AUTH E LIMITE 6 CATEGORIE)
+        // PANNELLO ADMIN
         // =========================================================================
         function apriAdminModal() {
-            richiediVerificaAdmin("Pannello Amministratore", `Inserisci la password di admin@${localeId}.it per modificare menu e impostazioni.`, () => {
-                document.getElementById("admin-nome-locale-input").value = appData.nomeLocale || "";
+            const pw = prompt("Inserisci la Password Amministratore (Demo: admin):");
+            if (pw === appData.adminPassword) {
+                document.getElementById("admin-nome-locale-input").value = appData.nomeLocale || "Ordini Bar Demo";
                 renderizzaAnteprimaLogoAdmin();
                 renderizzaAdminOperatori();
                 renderizzaAdminNotePredefinite();
                 renderizzaAdminCategorieMenu();
                 document.getElementById("admin-pin-input").value = appData.pinCorretto;
+                document.getElementById("admin-password-input").value = appData.adminPassword;
                 document.getElementById("modal-gestione-menu").classList.remove("hidden");
-            });
+            } else if (pw !== null) {
+                alert("Password Errata! Accesso negato.");
+            }
         }
 
         function chiudiAdminModal() {
@@ -3554,25 +3535,7 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
             renderizzaAdminNotePredefinite();
         }
 
-        function aggiornaStatoLimiteCategorieDemo() {
-            const count = appData.menu.length;
-            const infoEl = document.getElementById("conteggio-categorie-demo");
-            const btnEl = document.getElementById("btn-nuova-categoria");
-            if (infoEl) {
-                infoEl.textContent = `${count} / ${MAX_CATEGORIE_DEMO} categorie consentite nella versione Demo`;
-                infoEl.className = count >= MAX_CATEGORIE_DEMO ? "text-[11px] text-amber-400 font-bold" : "text-[11px] text-slate-400";
-            }
-            if (btnEl) {
-                if (count >= MAX_CATEGORIE_DEMO) {
-                    btnEl.classList.add("opacity-50");
-                } else {
-                    btnEl.classList.remove("opacity-50");
-                }
-            }
-        }
-
         function renderizzaAdminCategorieMenu() {
-            aggiornaStatoLimiteCategorieDemo();
             const container = document.getElementById("lista-admin-categorie");
             container.innerHTML = "";
 
@@ -3583,7 +3546,7 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
                 const prodottiHTML = (cat.prodotti || []).map((prod, prodIdx) => {
                     const isEsaurito = Boolean(prod.esaurito);
                     return `
-                        <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 bg-slate-950 p-2.5 rounded-lg border border-slate-800 ${isEsaurito ? "opacity-65" : ""} text-xs">
+                        <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 bg-slate-950 p-2.5 rounded-lg border ${isEsaurito ? "border-slate-800 opacity-65" : "border-slate-800"} text-xs">
                             <div class="flex items-center gap-2 min-w-0">
                                 <span class="font-semibold ${isEsaurito ? "text-slate-500 line-through" : "text-slate-200"} truncate">${esc(prod.nome)}</span>
                                 <span class="${isEsaurito ? "text-slate-500" : "text-amber-400"} font-bold shrink-0">€ ${Number(prod.prezzo).toFixed(2)}</span>
@@ -3648,7 +3611,7 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
             const cat = appData.menu[catIdx];
             if (!cat) return;
             cat.disattivata = !attiva;
-            salvaDati(null, true);
+            salvaDati();
             renderizzaAdminCategorieMenu();
             renderizzaCategorieTab();
             if (tavoloSelezionatoId) renderizzaProdottiTab();
@@ -3658,25 +3621,23 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
             const prod = appData.menu[catIdx]?.prodotti?.[prodIdx];
             if (!prod) return;
             prod.esaurito = !Boolean(prod.esaurito);
-            salvaDati(null, true);
+            salvaDati();
             renderizzaAdminCategorieMenu();
-            if (tavoloSelezionatoId) renderizzaProdottiTab();
+            if (tavoloSelezionatoId) {
+                renderizzaProdottiTab();
+            }
         }
 
         function toggleRepartoCategoria(catIdx, campo, valore) {
             appData.menu[catIdx][campo] = valore;
-            salvaDati(null, true);
+            salvaDati();
         }
 
         function aggiungiCategoria() {
-            if (appData.menu.length >= MAX_CATEGORIE_DEMO) {
-                alert(`Nella versione Demo puoi creare al massimo ${MAX_CATEGORIE_DEMO} categorie. Passa alla versione completa per categorie illimitate!`);
-                return;
-            }
             const nome = prompt("Nome nuova categoria:");
             if (nome && nome.trim()) {
                 appData.menu.push({ nome: nome.trim(), inCucina: false, inBar: true, prodotti: [] });
-                salvaDati(null, true);
+                salvaDati();
                 renderizzaAdminCategorieMenu();
             }
         }
@@ -3687,7 +3648,7 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
             const sel = appData.menu[categoriaSelezionataIndex];
             [appData.menu[catIdx], appData.menu[j]] = [appData.menu[j], appData.menu[catIdx]];
             categoriaSelezionataIndex = Math.max(0, appData.menu.indexOf(sel));
-            salvaDati(null, true);
+            salvaDati();
             renderizzaAdminCategorieMenu();
             renderizzaCategorieTab();
         }
@@ -3700,7 +3661,7 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
             const nome = nuovo.trim().slice(0, 40);
             if (!nome) { alert("Il nome non può essere vuoto."); return; }
             cat.nome = nome;
-            salvaDati(null, true);
+            salvaDati();
             renderizzaAdminCategorieMenu();
             renderizzaCategorieTab();
         }
@@ -3708,7 +3669,7 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
         function eliminaCategoria(catIdx) {
             if (confirm(`Eliminare la categoria "${appData.menu[catIdx].nome}" e tutti i suoi prodotti?`)) {
                 appData.menu.splice(catIdx, 1);
-                salvaDati(null, true);
+                salvaDati();
                 renderizzaAdminCategorieMenu();
             }
         }
@@ -3719,10 +3680,20 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
             const nome = (nomeInput.value || "").trim();
             const prezzo = parseFloat(String(prezzoInput.value || "").replace(",", "."));
 
-            if (!nome) { alert("Inserisci il nome del prodotto."); nomeInput.focus(); return; }
-            if (isNaN(prezzo) || prezzo < 0) { alert("Inserisci un prezzo valido (es. 1.50)."); prezzoInput.focus(); return; }
+            if (!nome) {
+                alert("Inserisci il nome del prodotto.");
+                nomeInput.focus();
+                return;
+            }
+            if (isNaN(prezzo) || prezzo < 0) {
+                alert("Inserisci un prezzo valido (es. 1.50).");
+                prezzoInput.focus();
+                return;
+            }
 
-            if (!Array.isArray(appData.menu[catIdx].prodotti)) appData.menu[catIdx].prodotti = [];
+            if (!Array.isArray(appData.menu[catIdx].prodotti)) {
+                appData.menu[catIdx].prodotti = [];
+            }
 
             appData.menu[catIdx].prodotti.push({
                 id: "p_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
@@ -3733,14 +3704,14 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
 
             nomeInput.value = "";
             prezzoInput.value = "";
-            salvaDati(null, true);
+            salvaDati();
             renderizzaAdminCategorieMenu();
         }
 
         function ripristinaMenuDemo() {
             if (confirm("Vuoi ripristinare le 3 categorie e i prodotti di esempio?")) {
                 appData.menu = JSON.parse(JSON.stringify(defaultMenu));
-                salvaDati(null, true);
+                salvaDati();
                 renderizzaAdminCategorieMenu();
                 mostraNotificaBanner("MENU DEMO RIPRISTINATO!");
             }
@@ -3753,7 +3724,7 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
                 const temp = prods[prodIdx];
                 prods[prodIdx] = prods[nuovoIdx];
                 prods[nuovoIdx] = temp;
-                salvaDati(null, true);
+                salvaDati();
                 renderizzaAdminCategorieMenu();
             }
         }
@@ -3761,7 +3732,7 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
         function eliminaProdotto(catIdx, prodIdx) {
             if (!confirm("Eliminare questo prodotto?")) return;
             appData.menu[catIdx].prodotti.splice(prodIdx, 1);
-            salvaDati(null, true);
+            salvaDati();
             renderizzaAdminCategorieMenu();
         }
 
@@ -3790,26 +3761,32 @@ Dettaglio: ${ultimoErroreFirebase || "Verifica connessione o login."}`);
                 appData.menu[catIdx].prodotti[prodIdx].nome = nome;
                 appData.menu[catIdx].prodotti[prodIdx].prezzo = prezzo;
                 appData.menu[catIdx].prodotti[prodIdx].esaurito = esaurito;
-                salvaDati(null, true);
+                salvaDati();
                 renderizzaAdminCategorieMenu();
-                if (tavoloSelezionatoId) renderizzaProdottiTab();
+                if (tavoloSelezionatoId) {
+                    renderizzaProdottiTab();
+                }
                 chiudiEditProdotto();
             }
         }
 
         function salvaCredenzialiAdmin() {
             const pin = document.getElementById("admin-pin-input").value.trim();
-            if (pin.length === 4 && /^\d+$/.test(pin)) {
+            const pw = document.getElementById("admin-password-input").value.trim();
+
+            if (pin.length === 4 && /^\d+$/.test(pin) && pw.length > 0) {
                 appData.pinCorretto = pin;
+                appData.adminPassword = pw;
                 salvaDati();
-                alert("PIN cassa aggiornato con successo!\n(Per cambiare la password Amministratore contatta l'assistenza).");
+                alert("Credenziali aggiornate con successo!");
             } else {
-                alert("Il PIN deve essere di 4 cifre numeriche.");
+                alert("Il PIN deve essere di 4 cifre numeriche e la Password non vuota.");
             }
         }
 
         window.addEventListener("DOMContentLoaded", () => {
             document.getElementById("select-ruolo").value = ruoloDispositivo();
+            if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
             avviaConAuth();
         });
     </script>
