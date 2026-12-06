@@ -829,7 +829,7 @@
                 const min = Math.floor((diff % 3600000) / 60000);
                 const sec = Math.floor((diff % 60000) / 1000);
                 const timerStr = giorni > 0
-                    ? `${giorni}g ${ore}h ${min}m`
+                    ? `${giorni}g ${ore}h ${min}m ${sec}s`
                     : `${String(ore).padStart(2, "0")}:${String(min).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
 
                 if (countEl) {
@@ -1462,6 +1462,20 @@
                         aggiornaStatoCloudBadge("offline");
                     }
                 });
+
+                if (IS_DEMO_MODE) {
+                    db.ref(`demoSessions/${DEMO_ID}`).on("value", (rSnap) => {
+                        const rVal = rSnap.val() || {};
+                        const exp = Number(rVal.expiresAt || rVal.scadenza || 0);
+                        if (exp) {
+                            appData.expiresAt = exp;
+                            localStorage.setItem("caffe_museo_pos_db", JSON.stringify(appData));
+                        }
+                        if (rVal.pin || rVal.pinCorretto) appData.pinCorretto = String(rVal.pin || rVal.pinCorretto);
+                        if (rVal.adminPassword || rVal.admin) appData.adminPassword = String(rVal.adminPassword || rVal.admin);
+                        aggiornaBannerDemo();
+                    });
+                }
 
                 ["nomeLocale", "logoBase64", "pinCorretto", "adminPassword", "operatori", "pinOperatori", "notePredefinite", "totalTavoli", "menu", "tavoli", "expiresAt", "createdAt"].forEach(k => {
                     db.ref(dbPath(k)).on("value", (snap) => {
