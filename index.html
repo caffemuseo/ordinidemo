@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Demo Cloud — Nuovi Comandi & Download HTML</title>
+  <title>Demo Cloud — Comandi Aggiornati & Download HTML</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -137,7 +137,7 @@
 
     <section class="section">
       <div class="sec-head">
-        <h2 class="sec-title">1. Google Apps Script (Menu 1–15 gg + Link Automatico)</h2>
+        <h2 class="sec-title">1. Google Apps Script (Menu 1–15 gg + Link ?demo=...)</h2>
         <div class="actions">
           <button class="btn btn-ghost" onclick="copiaBlocco('code-gas')">Copia</button>
           <button class="btn" onclick="scaricaSingolo('code-gas', 'apps_script_demo.html')">Scarica .html</button>
@@ -145,7 +145,7 @@
       </div>
       <pre id="code-gas">const FIREBASE_DB_URL = "https://TUO-PROGETTO-DEMO-default-rtdb.europe-west1.firebasedatabase.app";
 const FIREBASE_SECRET = "LA_TUA_DATABASE_SECRET";
-const APP_BASE_URL = "https://caffemuseo.github.io/tuo-percorso-demo/";
+const APP_BASE_URL = "https://caffemuseo.github.io/ordinidemo/";
 
 function onOpen() {
   SpreadsheetApp.getUi()
@@ -155,8 +155,15 @@ function onOpen() {
 }
 
 function generaLinkDemo() {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
-  const row = sheet.getActiveRange().getRow();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss ? ss.getActiveSheet() : null;
+  if (!sheet) {
+    SpreadsheetApp.getUi().alert("Apri questo script da Estensioni -> Apps Script dentro il file Google Sheets.");
+    return;
+  }
+
+  const range = sheet.getActiveRange();
+  const row = range ? range.getRow() : 0;
   if (row &lt; 2) {
     SpreadsheetApp.getUi().alert("Seleziona una riga a partire dalla riga 2.");
     return;
@@ -201,7 +208,7 @@ function generaLinkDemo() {
     payload: JSON.stringify(nuovoNodo)
   });
 
-  const linkPronto = `${APP_BASE_URL}?locale=${tenantId}`;
+  const linkPronto = `${APP_BASE_URL}?demo=${tenantId}`;
   const dataLeggibile = Utilities.formatDate(new Date(scadenzaMs), "Europe/Rome", "dd/MM/yyyy HH:mm");
 
   sheet.getRange(row, 3).setValue(linkPronto);
@@ -211,17 +218,17 @@ function generaLinkDemo() {
 
     <section class="section">
       <div class="sec-head">
-        <h2 class="sec-title">2. Login Silenzioso Web App Demo (?locale=...)</h2>
+        <h2 class="sec-title">2. Login Silenzioso Web App Demo (?demo=... o ?locale=...)</h2>
         <div class="actions">
           <button class="btn btn-ghost" onclick="copiaBlocco('code-auth')">Copia</button>
           <button class="btn" onclick="scaricaSingolo('code-auth', 'login_demo_auto.html')">Scarica .html</button>
         </div>
       </div>
       <pre id="code-auth">const urlParams = new URLSearchParams(window.location.search);
-const tenantId = urlParams.get('locale');
+const tenantId = urlParams.get('demo') || urlParams.get('locale');
 
 if (!tenantId) {
-  alert("Link demo non valido: manca il parametro ?locale=");
+  alert("Link demo non valido: manca il parametro ?demo=");
 } else {
   firebase.auth().signInWithEmailAndPassword("bar@bar.it", "testDrive1@#")
     .then(() =&gt; {
@@ -250,6 +257,12 @@ if (!tenantId) {
       </div>
       <pre id="code-rules">{
   "rules": {
+    "demoUsers": {
+      "$uid": {
+        ".read": "auth != null &amp;&amp; auth.uid == $uid",
+        ".write": "auth != null &amp;&amp; auth.uid == $uid"
+      }
+    },
     "template_base": {
       ".read": false,
       ".write": false
@@ -335,7 +348,7 @@ if (!tenantId) {
   <h1>Pacchetto Comandi Demo Cloud</h1>
   <h2>1. Google Apps Script (Menu 1-15 giorni)</h2>
   <pre>${gas.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</pre>
-  <h2>2. Login Silenzioso (?locale=...)</h2>
+  <h2>2. Login Silenzioso (?demo=... o ?locale=...)</h2>
   <pre>${auth.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</pre>
   <h2>3. Regole Firebase Realtime Database</h2>
   <pre>${rules.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</pre>
