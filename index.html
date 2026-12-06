@@ -116,6 +116,37 @@
         <span id="testo-notifica-cucina">ORDINE PRONTO!</span>
     </div>
 
+    <!-- ========================================== -->
+    <!-- BANNER MODALITÀ DEMO & SCADENZA            -->
+    <!-- ========================================== -->
+    <div id="banner-demo-info" class="hidden bg-amber-500/15 border-b border-amber-500/40 px-3 sm:px-4 py-2 text-xs text-amber-200 flex flex-wrap items-center justify-between gap-2 shrink-0 relative z-30">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span class="bg-amber-500 text-slate-950 font-black px-2 py-0.5 rounded-md text-[10px] uppercase tracking-wider">DEMO</span>
+            <span id="demo-id-label" class="font-bold text-amber-300">--</span>
+            <span id="demo-scadenza-label" class="text-amber-100 font-semibold">Scadenza: --</span>
+            <span id="demo-countdown-label" class="bg-slate-900/90 border border-amber-500/30 text-amber-300 px-2 py-0.5 rounded-md font-mono text-[11px]">--</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-[11px] text-amber-200/90">
+            <span>PIN: <strong class="text-white" id="demo-pin-label">1234</strong></span>
+            <span>•</span>
+            <span>Admin: <strong class="text-white" id="demo-admin-label">admin</strong></span>
+            <span>•</span>
+            <span>Account: <strong class="text-white">bar@bar.it</strong></span>
+        </div>
+    </div>
+
+    <!-- SCHERMATA SCADENZA DEMO -->
+    <div id="modal-demo-scaduta" class="hidden fixed inset-0 z-[90] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-slate-900 border border-rose-500/40 rounded-3xl p-6 shadow-2xl text-center">
+            <div class="w-14 h-14 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30 flex items-center justify-center mx-auto text-2xl mb-3">
+                <i class="fa-solid fa-hourglass-end"></i>
+            </div>
+            <h2 class="text-lg font-black text-rose-400 mb-1">Demo Scaduta o Non Disponibile</h2>
+            <p id="demo-scaduta-dettaglio" class="text-xs text-slate-300 mb-4">Il periodo di prova per questa demo è terminato.</p>
+            <button type="button" onclick="location.reload()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-2.5 rounded-xl text-xs uppercase transition">Riprova</button>
+        </div>
+    </div>
+
     <!-- HEADER BAR -->
     <header class="bg-slate-900 border-b border-slate-800 px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-2 shrink-0 relative z-20">
         <div class="flex items-center gap-2.5 min-w-0 max-w-full">
@@ -666,18 +697,91 @@
 
     <script>
         // =========================================================================
-        // CONFIGURAZIONE FIREBASE CAFFÈ MUSEO
+        // CONFIGURAZIONE FIREBASE & ROUTING DEMO (?demo=... / ?locale=...)
         // =========================================================================
-        const firebaseConfig = {
-            apiKey: "AIzaSyDpwxMfEUp9UmrFZf7uqlG_d_LHRwxNOq0",
-            authDomain: "caffe-museo.firebaseapp.com",
-            databaseURL: "https://caffe-museo-default-rtdb.europe-west1.firebasedatabase.app",
-            projectId: "caffe-museo",
-            storageBucket: "caffe-museo.firebasestorage.app",
-            messagingSenderId: "213647822646",
-            appId: "1:213647822646:web:cb253e92315731d5d62d97",
-            measurementId: "G-JQWE5M8PBM"
-        };
+        const urlParamsDemo = new URLSearchParams(window.location.search);
+        const DEMO_ID = (urlParamsDemo.get("demo") || urlParamsDemo.get("locale") || "").trim();
+        const IS_DEMO_MODE = Boolean(DEMO_ID);
+        const DEMO_AUTH_EMAIL = "bar@bar.it";
+        const DEMO_AUTH_PASS = "testDrive1@#";
+
+        const firebaseConfig = IS_DEMO_MODE
+            ? {
+                apiKey: "AIzaSyDpwxMfEUp9UmrFZf7uqlG_d_LHRwxNOq0",
+                authDomain: "ordinibar-d0e55.firebaseapp.com",
+                databaseURL: "https://ordinibar-d0e55-default-rtdb.europe-west1.firebasedatabase.app",
+                projectId: "ordinibar-d0e55",
+                storageBucket: "ordinibar-d0e55.firebasestorage.app",
+                messagingSenderId: "213647822646",
+                appId: "1:213647822646:web:cb253e92315731d5d62d97"
+            }
+            : {
+                apiKey: "AIzaSyDpwxMfEUp9UmrFZf7uqlG_d_LHRwxNOq0",
+                authDomain: "caffe-museo.firebaseapp.com",
+                databaseURL: "https://caffe-museo-default-rtdb.europe-west1.firebasedatabase.app",
+                projectId: "caffe-museo",
+                storageBucket: "caffe-museo.firebasestorage.app",
+                messagingSenderId: "213647822646",
+                appId: "1:213647822646:web:cb253e92315731d5d62d97",
+                measurementId: "G-JQWE5M8PBM"
+            };
+
+        function dbPath(subPath = "") {
+            const cleanSub = String(subPath || "").replace(/^\/+/, "");
+            if (IS_DEMO_MODE) {
+                return cleanSub
+                    ? `demoSessions/${DEMO_ID}/barData/${cleanSub}`
+                    : `demoSessions/${DEMO_ID}/barData`;
+            }
+            return cleanSub ? `barData/${cleanSub}` : "barData";
+        }
+
+        function aggiornaBannerDemo() {
+            const banner = document.getElementById("banner-demo-info");
+            if (!banner) return;
+            if (!IS_DEMO_MODE) {
+                banner.classList.add("hidden");
+                return;
+            }
+            banner.classList.remove("hidden");
+            document.getElementById("demo-id-label").textContent = `Codice: ${DEMO_ID}`;
+            document.getElementById("demo-pin-label").textContent = appData.pinCorretto || "1234";
+            document.getElementById("demo-admin-label").textContent = appData.adminPassword || "admin";
+
+            const exp = Number(appData.expiresAt || 0);
+            const scadEl = document.getElementById("demo-scadenza-label");
+            const countEl = document.getElementById("demo-countdown-label");
+            if (!exp) {
+                scadEl.textContent = "Scadenza: non impostata";
+                countEl.textContent = "Attiva";
+                return;
+            }
+            const dStr = new Date(exp).toLocaleString("it-IT", {
+                day: "2-digit", month: "2-digit", year: "numeric",
+                hour: "2-digit", minute: "2-digit"
+            });
+            scadEl.textContent = `Scade il: ${dStr}`;
+
+            const diff = exp - Date.now();
+            if (diff <= 0) {
+                countEl.textContent = "SCADUTA";
+                countEl.className = "bg-rose-600 text-white px-2 py-0.5 rounded-md font-mono text-[11px] font-black";
+                const modScad = document.getElementById("modal-demo-scaduta");
+                const dett = document.getElementById("demo-scaduta-dettaglio");
+                if (dett) dett.textContent = `La demo "${DEMO_ID}" è scaduta il ${dStr}. Contatta l'assistenza per attivare il servizio.`;
+                if (modScad) modScad.classList.remove("hidden");
+            } else {
+                const oreTot = Math.floor(diff / 3600000);
+                const giorni = Math.floor(oreTot / 24);
+                const ore = oreTot % 24;
+                const min = Math.floor((diff % 3600000) / 60000);
+                countEl.textContent = giorni > 0 ? `${giorni}g ${ore}h ${min}m` : `${ore}h ${min}m`;
+            }
+        }
+
+        setInterval(() => {
+            if (IS_DEMO_MODE) aggiornaBannerDemo();
+        }, 30000);
 
         let db = null;
         let firebaseDisponibile = false;
@@ -909,7 +1013,8 @@
         }
 
         function sanitizzaDati() {
-            if (!appData.nomeLocale) appData.nomeLocale = "Caffè Museo";
+            if (!appData.nomeLocale) appData.nomeLocale = IS_DEMO_MODE ? (DEMO_ID || "Demo Locale") : "Caffè Museo";
+            if (appData.expiresAt !== undefined && appData.expiresAt !== null) appData.expiresAt = Number(appData.expiresAt) || 0;
             if (typeof appData.logoBase64 !== "string") appData.logoBase64 = "";
 
             appData.pinCorretto = String(appData.pinCorretto || "1234").trim();
@@ -988,7 +1093,7 @@
             copiaCloud.ordini = copiaCloud.ordini.filter(o => !o.bozza);
             const perCloud = normalizzaOggettoTavolo(copiaCloud, idTavolo);
             perCloud.updatedAt = upd;
-            db.ref(`barData/tavoli/${k}`).set(perCloud, (err) => {
+            db.ref(dbPath(`tavoli/${k}`)).set(perCloud, (err) => {
                 if (err) {
                     erroriScrittura[idTavolo] = Date.now();
                     ultimoErroreFirebase = err.message || "Permesso negato su Firebase";
@@ -1044,7 +1149,7 @@
                     delete payload.operatoreCorrente;
                     delete payload.tavoli;
                     delete payload.storico;
-                    db.ref("barData").update(payload, gestisciEsitoScrittura);
+                    db.ref(dbPath()).update(payload, gestisciEsitoScrittura);
                 }
             }
         }
@@ -1092,7 +1197,7 @@
                 mostraDiagnosticaCloud();
                 return;
             }
-            db.ref("barData").once("value", (snapshot) => {
+            db.ref(dbPath()).once("value", (snapshot) => {
                 const data = snapshot.val();
                 if (data) {
                     const operatoreLocale = appData.operatoreCorrente;
@@ -1186,6 +1291,8 @@
             }
         }
 
+        let tentatoAutoLoginDemo = false;
+
         function avviaConAuth() {
             if (!firebaseDisponibile || typeof firebase.auth !== "function") { caricaDatiIniziali(); return; }
             firebase.auth().onAuthStateChanged((user) => {
@@ -1193,12 +1300,45 @@
                     db = firebase.database();
                     isFirebaseInitialized = true;
                     document.getElementById("modal-login-cloud").classList.add("hidden");
-                    caricaDatiIniziali();
+                    if (IS_DEMO_MODE) {
+                        db.ref(dbPath()).once("value").then((snap) => {
+                            if (!snap.exists()) {
+                                const modScad = document.getElementById("modal-demo-scaduta");
+                                const dett = document.getElementById("demo-scaduta-dettaglio");
+                                if (dett) dett.textContent = `Demo "${DEMO_ID}" non trovata o scaduta.`;
+                                if (modScad) modScad.classList.remove("hidden");
+                                return;
+                            }
+                            const val = snap.val() || {};
+                            if (val.expiresAt && Date.now() >= Number(val.expiresAt)) {
+                                appData.expiresAt = Number(val.expiresAt);
+                                aggiornaBannerDemo();
+                                return;
+                            }
+                            caricaDatiIniziali();
+                        }).catch(() => caricaDatiIniziali());
+                    } else {
+                        caricaDatiIniziali();
+                    }
                 } else {
                     isFirebaseInitialized = false;
                     db = null;
+                    if (IS_DEMO_MODE && !tentatoAutoLoginDemo) {
+                        tentatoAutoLoginDemo = true;
+                        document.getElementById("header-sync-text").textContent = "Accesso Demo...";
+                        firebase.auth().signInWithEmailAndPassword(DEMO_AUTH_EMAIL, DEMO_AUTH_PASS).catch(() => {
+                            caricaDatiIniziali();
+                            const modScad = document.getElementById("modal-demo-scaduta");
+                            const dett = document.getElementById("demo-scaduta-dettaglio");
+                            if (dett) dett.textContent = `Demo "${DEMO_ID}" scaduta o accesso non autorizzato. Contatta l'assistenza per attivare il servizio.`;
+                            if (modScad) modScad.classList.remove("hidden");
+                        });
+                        return;
+                    }
                     caricaDatiIniziali();
-                    document.getElementById("modal-login-cloud").classList.remove("hidden");
+                    if (!IS_DEMO_MODE) {
+                        document.getElementById("modal-login-cloud").classList.remove("hidden");
+                    }
                 }
             });
         }
@@ -1224,7 +1364,7 @@
             aggiornaInterfaccia();
 
             if (isFirebaseInitialized && db) {
-                db.ref("barData/_healthCheck").set(Date.now(), (err) => {
+                db.ref(dbPath("_healthCheck")).set(Date.now(), (err) => {
                     if (err) {
                         ultimoErroreFirebase = err.message || "Scrittura negata";
                         aggiornaStatoCloudBadge("error");
@@ -1242,8 +1382,8 @@
                     }
                 });
 
-                ["nomeLocale", "logoBase64", "pinCorretto", "adminPassword", "operatori", "pinOperatori", "notePredefinite", "totalTavoli", "menu", "tavoli"].forEach(k => {
-                    db.ref("barData/" + k).on("value", (snap) => {
+                ["nomeLocale", "logoBase64", "pinCorretto", "adminPassword", "operatori", "pinOperatori", "notePredefinite", "totalTavoli", "menu", "tavoli", "expiresAt", "createdAt"].forEach(k => {
+                    db.ref(dbPath(k)).on("value", (snap) => {
                         const v = snap.val();
                         if (v === null && k === "menu") { salvaDati(); return; }
                         isApplyingRemote = true;
@@ -1332,6 +1472,7 @@
 
         function aggiornaInterfaccia() {
             applicaBrandingLocale();
+            aggiornaBannerDemo();
             renderizzaOperatori();
             renderizzaTavoli();
             renderizzaVistaCucina();
@@ -1421,6 +1562,7 @@
                 appData.nomeLocale = val;
                 salvaDati();
                 applicaBrandingLocale();
+            aggiornaBannerDemo();
                 mostraNotificaBanner("NOME LOCALE AGGIORNATO!");
             }
         }
@@ -1453,6 +1595,7 @@
                     appData.logoBase64 = canvas.toDataURL("image/png", 0.85);
                     salvaDati();
                     applicaBrandingLocale();
+            aggiornaBannerDemo();
                     renderizzaAnteprimaLogoAdmin();
                     mostraNotificaBanner("LOGO CARICATO!");
                 };
@@ -1465,6 +1608,7 @@
             appData.logoBase64 = "";
             salvaDati();
             applicaBrandingLocale();
+            aggiornaBannerDemo();
             renderizzaAnteprimaLogoAdmin();
             mostraNotificaBanner("LOGO RIMOSSO");
         }
@@ -2377,7 +2521,7 @@
 
                 salvaTavoloSuCloud(idTavolo);
                 if (isFirebaseInitialized && db) {
-                    db.ref("barData/storico/" + recordStorico.id).set(recordStorico);
+                    db.ref(dbPath("storico/" + recordStorico.id)).set(recordStorico);
                 }
                 controllaNuoviOrdiniInArrivo();
                 chiudiModalTavolo();
@@ -2552,7 +2696,7 @@
                 return;
             }
 
-            db.ref(`barData/tavoli/${keyTavolo(idTavolo)}`).once("value").then(snap => {
+            db.ref(dbPath(`tavoli/${keyTavolo(idTavolo)}`)).once("value").then(snap => {
                 const remoto = snap.val();
                 const righeRemote = remoto ? (Array.isArray(remoto.ordini) ? remoto.ordini : Object.values(remoto.ordini || {})) : [];
                 const mappa = new Map(righeRemote.map(o => [o.uuid, o]));
@@ -3097,7 +3241,7 @@
             document.getElementById("modal-storico").classList.remove("hidden");
             document.getElementById("venduto-data").value = dataLocaleISO(new Date());
             if (isFirebaseInitialized && db) {
-                db.ref("barData/storico").once("value", (s) => {
+                db.ref(dbPath("storico")).once("value", (s) => {
                     const v = s.val();
                     if (v) appData.storico = Object.values(v);
                     sanitizzaDati();
@@ -3244,7 +3388,7 @@
             if (prompt("Password amministratore per svuotare lo storico:") !== appData.adminPassword) { alert("Password errata."); return; }
             if (confirm("Vuoi cancellare tutto lo storico dei tavoli chiusi?")) {
                 appData.storico = [];
-                if (isFirebaseInitialized && db) db.ref("barData/storico").remove();
+                if (isFirebaseInitialized && db) db.ref(dbPath("storico")).remove();
                 salvaDati();
                 renderizzaStorico();
             }
