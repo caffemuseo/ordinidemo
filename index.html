@@ -12,6 +12,7 @@
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="apple-touch-icon" href="icon.svg">
 
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome Icons -->
@@ -637,10 +638,11 @@
     <div id="modal-login-cloud" class="hidden fixed inset-0 z-[80] bg-slate-950/95 flex items-center justify-center p-4">
         <div class="w-full max-w-xs bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-2xl">
             <h3 class="text-base font-bold text-amber-400 mb-1">Accesso al Cloud Demo</h3>
-            <p class="text-xs text-slate-400 mb-3">Accesso automatico fallito. Inserisci credenziali Firebase.</p>
-            <input id="login-email" type="email" autocomplete="username" value="staff@bar.it" placeholder="Email" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 mb-2 focus:outline-none focus:border-amber-500">
-            <input id="login-password" type="password" autocomplete="current-password" value="staFF22@#" placeholder="Password" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 mb-3 focus:outline-none focus:border-amber-500">
+            <p class="text-xs text-slate-400 mb-3">Inserisci email e password dell'account Firebase per sincronizzare la demo.</p>
+            <input id="login-email" type="email" autocomplete="username" value="" placeholder="Email account" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 mb-2 focus:outline-none focus:border-amber-500">
+            <input id="login-password" type="password" autocomplete="current-password" value="" placeholder="Password" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 mb-3 focus:outline-none focus:border-amber-500">
             <button type="button" onclick="accediCloud()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2.5 rounded-xl text-xs mb-2 transition">Accedi</button>
+            <button type="button" onclick="disconnettiCloud()" class="w-full bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-semibold py-2 rounded-xl text-xs mb-2 transition">Esci / Cambia Account</button>
             <button type="button" onclick="document.getElementById('modal-login-cloud').classList.add('hidden')" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold py-2 rounded-xl text-xs transition">Continua in locale</button>
         </div>
     </div>
@@ -1266,9 +1268,11 @@
             }).catch(() => {});
         }
 
-        function avviaConAuth() {
-            if (!firebaseDisponibile || typeof firebase.auth !== "function") { caricaDatiIniziali(); return; }
-            let tentativoAutoLogin = false;
+       function avviaConAuth() {
+            if (!firebaseDisponibile || typeof firebase.auth !== "function") {
+                caricaDatiIniziali();
+                return;
+            }
             firebase.auth().onAuthStateChanged((user) => {
                 if (user) {
                     db = firebase.database();
@@ -1276,15 +1280,6 @@
                     document.getElementById("modal-login-cloud").classList.add("hidden");
                     caricaDatiIniziali();
                     pulisciSessioniDemoScadute();
-                } else if (!tentativoAutoLogin) {
-                    tentativoAutoLogin = true;
-                    firebase.auth().signInWithEmailAndPassword(DEMO_AUTO_AUTH_EMAIL, DEMO_AUTO_AUTH_PASS).catch((err) => {
-                        ultimoErroreFirebase = err.message || err.code;
-                        isFirebaseInitialized = false;
-                        db = null;
-                        caricaDatiIniziali();
-                        document.getElementById("modal-login-cloud").classList.remove("hidden");
-                    });
                 } else {
                     isFirebaseInitialized = false;
                     db = null;
@@ -1292,6 +1287,22 @@
                     document.getElementById("modal-login-cloud").classList.remove("hidden");
                 }
             });
+        }
+
+        async function disconnettiCloud() {
+            try {
+                if (typeof firebase !== "undefined" && firebase.auth) {
+                    await firebase.auth().signOut();
+                }
+            } catch (e) {
+                console.warn("Errore durante il signOut:", e);
+            }
+            isFirebaseInitialized = false;
+            db = null;
+            aggiornaStatoCloudBadge("offline");
+            document.getElementById("login-email").value = "";
+            document.getElementById("login-password").value = "";
+            document.getElementById("modal-login-cloud").classList.remove("hidden");
         }
 
         function accediCloud() {
