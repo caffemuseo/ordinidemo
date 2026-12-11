@@ -192,6 +192,8 @@
             </div>
 
             <!-- Tasto Bar -->
+            <select id="sel-lingua" onchange="cambiaLingua(this.value)" aria-label="Lingua" class="bg-slate-800 text-slate-200 border border-slate-700 rounded-xl px-2 py-2 text-xs font-semibold"><option value="it">🇮🇹 IT</option><option value="en">🇬🇧 EN</option><option value="fr">🇫🇷 FR</option></select>
+            <button type="button" onclick="apriRiepilogoPrenotazioni()" class="bg-slate-800 hover:bg-slate-700 text-red-200 border border-slate-700 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold" title="Riepilogo prenotazioni"><i class="fa-solid fa-calendar-check"></i> Prenotazioni</button>
             <button type="button" id="btn-header-bar" onclick="apriVistaBar()" class="relative bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition active:scale-95" title="Display Bar">
                 <i class="fa-solid fa-mug-hot text-sky-400"></i>
                 <span class="hidden md:inline">Bar</span>
@@ -670,6 +672,14 @@
         </div>
     </div>
 
+    <div id="modal-riepilogo-pren" class="hidden fixed inset-0 z-[80] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-2xl">
+            <h3 class="text-base font-bold text-red-300 mb-3">Riepilogo prenotazioni</h3>
+            <div id="riepilogo-pren-lista" class="max-h-[60vh] overflow-y-auto mb-3"></div>
+            <button type="button" onclick="document.getElementById('modal-riepilogo-pren').classList.add('hidden')" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2.5 rounded-xl text-xs">Chiudi</button>
+        </div>
+    </div>
+
     <div id="modal-prenotazione" class="hidden fixed inset-0 z-[80] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-2xl">
             <h3 id="pren-titolo" class="text-base font-bold text-red-300 mb-3"></h3>
@@ -677,6 +687,8 @@
             <input id="pren-nome" type="text" maxlength="40" placeholder="Es. Giulia" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-100 mb-3 focus:outline-none focus:border-red-500">
             <label class="block text-[11px] font-bold uppercase tracking-wide text-slate-400 mb-1">Ora (facoltativa)</label>
             <input id="pren-ora" type="text" inputmode="decimal" placeholder="es. 13:30" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-100 mb-3 focus:outline-none focus:border-red-500">
+            <label class="block text-[11px] font-bold uppercase tracking-wide text-slate-400 mb-1">Numero persone (facoltativo)</label>
+            <input id="pren-persone" type="number" inputmode="numeric" min="1" max="99" placeholder="es. 4" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-100 mb-3 focus:outline-none focus:border-red-500">
             <div id="pren-anticipo" class="mb-4"></div>
             <div class="grid grid-cols-2 gap-2 mb-2">
                 <button type="button" onclick="chiudiPrenotazione()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2.5 rounded-xl text-xs transition">Annulla</button>
@@ -1034,7 +1046,7 @@
             const nome = String(p.nome || "").trim().slice(0, 40);
             const ora = String(p.ora || "").trim().slice(0, 5);
             if (!nome && !ora) return null;
-            return { nome, ora, creata: Number(p.creata) || Date.now(), slot: Number(p.slot) || null, arrivata: Boolean(p.arrivata) };
+            return { nome, ora, persone: Number(p.persone) || null, creata: Number(p.creata) || Date.now(), slot: Number(p.slot) || null, arrivata: Boolean(p.arrivata) };
         }
 
         function creaTavoloLibero(id, prenotazione, tavoloRif) {
@@ -1903,6 +1915,18 @@
         }
 
         // ---- Prenotazioni tavolo ----
+        function apriRiepilogoPrenotazioni() {
+            const lista = Object.values(appData.tavoli)
+                .filter(t => t && t.prenotazione && Number(t.id) <= 1000)
+                .sort((a, b) => (a.prenotazione.ora || "99:99").localeCompare(b.prenotazione.ora || "99:99"));
+            const totale = lista.reduce((n, t) => n + (t.prenotazione.persone || 0), 0);
+            document.getElementById("riepilogo-pren-lista").innerHTML = lista.length ? lista.map(t => {
+                const p = t.prenotazione;
+                return `<div class="border-b border-slate-800 py-2 text-sm text-slate-100"><div class="font-bold">${esc(p.ora || "--:--")} • ${esc(p.nome)}</div><div class="text-xs text-slate-400">${p.persone ? p.persone + (p.persone === 1 ? " persona" : " persone") : "persone non indicate"} • ${esc(nomeTavolo(t.id))}${p.arrivata ? " • arrivata" : ""}</div></div>`;
+            }).join("") + `<p class="text-xs font-bold text-slate-300 pt-2">Prenotazioni: ${lista.length} • Persone indicate: ${totale}</p>` : `<p class="text-sm text-slate-400">Nessuna prenotazione.</p>`;
+            document.getElementById("modal-riepilogo-pren").classList.remove("hidden");
+        }
+
         let prenotazioneTavoloId = null;
 
         function oraInTimestamp(ora, riferimentoTs) {
@@ -1941,7 +1965,7 @@
                 if (!sl.tavoloRif || sl.ordini.length === 0 || !sl.prenotazione) continue;
                 const t = getTavolo(sl.tavoloRif);
                 if (t.prenotazione) continue;
-                t.prenotazione = { nome: sl.prenotazione.nome, ora: sl.prenotazione.ora, creata: sl.prenotazione.creata, slot: sl.id, arrivata: false };
+                t.prenotazione = { nome: sl.prenotazione.nome, ora: sl.prenotazione.ora, persone: sl.prenotazione.persone || null, creata: sl.prenotazione.creata, slot: sl.id, arrivata: false };
                 daSalvare.push(t.id);
             }
             if (daSalvare.length) salvaTavoliInsieme(daSalvare);
@@ -1985,6 +2009,7 @@
             document.getElementById("pren-titolo").textContent = `Prenotazione • ${nomeTavolo(id)}`;
             document.getElementById("pren-nome").value = tav.prenotazione ? tav.prenotazione.nome : "";
             document.getElementById("pren-ora").value = tav.prenotazione ? tav.prenotazione.ora : "";
+            document.getElementById("pren-persone").value = (tav.prenotazione && tav.prenotazione.persone) || "";
             document.getElementById("pren-elimina").classList.toggle("hidden", !tav.prenotazione);
 
             const box = document.getElementById("pren-anticipo");
@@ -2011,11 +2036,14 @@
             if (!nome) { alert("Scrivi il nome della prenotazione."); return; }
             const ora = normalizzaOraTesto(document.getElementById("pren-ora").value);
             if (ora === null) { alert("Ora non valida (es. 13:30)."); return; }
+            const testoPersone = document.getElementById("pren-persone").value.trim();
+            const persone = testoPersone ? Number(testoPersone) : null;
+            if (persone !== null && !(Number.isInteger(persone) && persone >= 1 && persone <= 99)) { alert("Numero persone non valido (da 1 a 99)."); return; }
             const id = prenotazioneTavoloId;
             const tav = getTavolo(id);
             const vecchia = tav.prenotazione;
             tav.prenotazione = {
-                nome, ora,
+                nome, ora, persone,
                 creata: vecchia ? vecchia.creata : Date.now(),
                 slot: vecchia ? (vecchia.slot || null) : null,
                 arrivata: vecchia ? Boolean(vecchia.arrivata) : false
@@ -2084,7 +2112,7 @@
             const slotId = sl.id;
             const nuovo = JSON.parse(JSON.stringify(sl));
             nuovo.tavoloRif = null;
-            nuovo.prenotazione = { nome: tav.prenotazione.nome, ora: tav.prenotazione.ora, creata: tav.prenotazione.creata, slot: null, arrivata: true };
+            nuovo.prenotazione = { nome: tav.prenotazione.nome, ora: tav.prenotazione.ora, persone: tav.prenotazione.persone || null, creata: tav.prenotazione.creata, slot: null, arrivata: true };
             nuovo.oraApertura = oraCorrenteStr();
             appData.tavoli[keyTavolo(id)] = normalizzaOggettoTavolo(nuovo, id);
             appData.tavoli[keyTavolo(slotId)] = creaTavoloLibero(slotId);
@@ -4000,6 +4028,108 @@
             aggiornaBannerDemo();
             avviaConAuth();
         });
+    </script>
+
+    <script>
+    (function () {
+        const D = {};
+        `Inserisci il PIN per accedere;Enter PIN to log in;Saisissez le PIN
+PIN errato. Riprova;Wrong PIN. Try again;PIN incorrect. Réessayez
+ORDINE PRONTO!;ORDER READY!;COMMANDE PRÊTE !
+Connessione...;Connecting...;Connexion...
+Prenotazioni;Bookings;Réservations
+Cucina;Kitchen;Cuisine
+Mappa Tavoli;Table map;Plan des tables
+Libero;Free;Libre
+Occupato;Occupied;Occupée
+Disponibile;Available;Disponible
+Sincronizza;Sync;Synchroniser
+Tutti gli avvisi;All alerts;Toutes les alertes
+Cameriere;Waiter;Serveur
+Schermo Auto;Screen auto;Écran auto
+Avvisi;Alerts;Alertes
+Asporto / Banco;Takeaway / Counter;À emporter / Comptoir
++ Nuovo asporto;+ New takeaway;+ Nouvelle commande à emporter
+Dettaglio;Details;Détail
+Menu Prodotti;Products;Produits
+Ordine;Order;Commande
+Ordini;Orders;Commandes
+Totale provvisorio;Subtotal;Total provisoire
+Vedi Ordine;View order;Voir la commande
+Ordine Inserito;Current order;Commande saisie
+Aggiungi altri;Add more;Ajouter
+Ordine già inviato;Order already sent;Commande déjà envoyée
+Totale Conto;Bill total;Total de l'addition
+Nota ordine;Order note;Note
+Prodotto manuale;Custom item;Article libre
+Invia Ordine;Send order;Envoyer
+Conto;Bill;Addition
+Chiudi Scheda;Close;Fermer
+Pagato / Libera;Paid / Free table;Payé / Libérer
+Stampa Pre-Conto;Print bill;Imprimer l'addition
+Personalizza / Variante;Customise;Personnaliser
+Annulla;Cancel;Annuler
+Salva Nota;Save note;Enregistrer la note
+Salva;Save;Enregistrer
+Chiudi;Close;Fermer
+Display Cucina;Kitchen display;Écran cuisine
+Display Bar;Bar display;Écran bar
+Comande cucina in preparazione;Kitchen orders in progress;Commandes en préparation
+Caffetteria & bevande in preparazione;Coffee & drinks in progress;Boissons en préparation
+Storico Tavoli Chiusi;Closed tables;Tables clôturées
+Svuota;Clear;Vider
+Venduto del giorno;Today's sales;Ventes du jour
+Aggiungi e invia ordine;Add and send;Ajouter et envoyer
+Riepilogo prenotazioni;Booking summary;Récapitulatif des réservations
+Nessuna prenotazione.;No bookings.;Aucune réservation.
+Nome;Name;Nom
+Ora (facoltativa);Time (optional);Heure (facultatif)
+Numero persone (facoltativo);Guests (optional);Nombre de personnes (facultatif)
+Elimina prenotazione;Delete booking;Supprimer la réservation
+Ordine anticipato;Pre-order;Commande à l'avance
+Incasso;Payment;Encaissement
+Contanti;Cash;Espèces
+Carta;Card;Carte
+Cancella;Delete;Effacer
+Conferma;Confirm;Confirmer
+Scrivi la nota...;Write a note...;Écrivez la note...`.split("\n").forEach(r => { const [it, en, fr] = r.split(";"); D[it] = { en, fr }; });
+        let lingua = "it";
+        try { lingua = localStorage.getItem("museo-lingua") || "it"; } catch (e) {}
+        const memo = new WeakMap();
+        function tr(t) {
+            if (lingua === "it") return t;
+            const k = t.trim();
+            if (D[k]) return t.replace(k, () => D[k][lingua]);
+            return t.replace(/^(\s*)Tavolo (\d+)/, "$1Table $2").replace(/^(\s*)Pronti \(/, lingua === "en" ? "$1Ready (" : "$1Prêtes (");
+        }
+        function campo(n, chiave, valore, scrivi) {
+            let m = memo.get(n); if (!m) memo.set(n, m = {});
+            let v = m[chiave];
+            if (!v || v.out !== valore) v = m[chiave] = { it: valore };
+            v.out = tr(v.it);
+            if (v.out !== valore) scrivi(v.out);
+        }
+        function visita(n) {
+            if (n.nodeType === 3) {
+                const p = n.parentElement;
+                if (!p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName) || (p.tagName === "OPTION" && !p.hasAttribute("value"))) return;
+                campo(n, "testo", n.nodeValue, x => n.nodeValue = x);
+            } else if (n.nodeType === 1) {
+                ["placeholder", "title"].forEach(a => { if (n.hasAttribute(a)) campo(n, a, n.getAttribute(a), x => n.setAttribute(a, x)); });
+                n.childNodes.forEach(visita);
+            }
+        }
+        window.cambiaLingua = function (l) {
+            lingua = l;
+            try { localStorage.setItem("museo-lingua", l); } catch (e) {}
+            document.documentElement.lang = l;
+            visita(document.body);
+        };
+        new MutationObserver(ms => ms.forEach(m => m.type === "childList" ? m.addedNodes.forEach(visita) : visita(m.target)))
+            .observe(document.body, { subtree: true, childList: true, characterData: true });
+        document.getElementById("sel-lingua").value = lingua;
+        cambiaLingua(lingua);
+    })();
     </script>
 </body>
 </html>
